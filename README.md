@@ -56,6 +56,8 @@ python tools/serve_lan.py           # + les PC du même réseau local (l'adresse
 | S ou ↓ | Freiner, puis marche arrière |
 | Q / A, D ou ← → | Tourner |
 | Espace | Frein à main |
+| R | Radio : allumer / éteindre |
+| T | Radio : changer de station |
 | Échap | Pause |
 
 ## À l'écran

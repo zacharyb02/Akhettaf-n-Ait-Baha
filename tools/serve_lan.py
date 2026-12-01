@@ -149,11 +149,45 @@ class GameHandler(SimpleHTTPRequestHandler):
             return self._json({"error": "JSON attendu"}, 400)
         return self._json(self.bank.add(name, d))
 
+    def _range(self):
+        """Requête « Range » sur un fichier (la radio démarre à un moment au hasard : le navigateur ne lit que la fin
+        du fichier). Répond 206 avec la plage ; False si pas de Range exploitable (réponse complète habituelle)."""
+        m = re.fullmatch(r"bytes=(\d*)-(\d*)", (self.headers.get("Range") or "").strip())
+        path = Path(self.translate_path(self.path))
+        if not m or m.groups() == ("", "") or not path.is_file():
+            return False
+        size, (a, b) = path.stat().st_size, m.groups()
+        start, end = (max(0, size - int(b)), size - 1) if a == "" else (int(a), min(size - 1, int(b)) if b else size - 1)
+        if start >= size or start > end:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return True
+        self.send_response(206)
+        self.send_header("Content-Type", self.guess_type(str(path)))
+        self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.end_headers()
+        with path.open("rb") as f:
+            f.seek(start)
+            left = end - start + 1
+            while left > 0:
+                chunk = f.read(min(1 << 16, left))
+                if not chunk:
+                    break
+                try:
+                    self.wfile.write(chunk)
+                except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                    break                          # le navigateur annule la requête quand on zappe : normal
+                left -= len(chunk)
+        return True
+
     def do_GET(self):
         if self._guard():
             if self.path.startswith("/api/"):
                 self._api("GET")
-            else:
+            elif not self._range():
                 super().do_GET()
 
     def do_HEAD(self):
@@ -169,6 +203,7 @@ class GameHandler(SimpleHTTPRequestHandler):
 
     def end_headers(self):                     # toujours revérifier : chaque modif arrive au rechargement
         self.send_header("Cache-Control", "no-cache")
+        self.send_header("Accept-Ranges", "bytes")   # lecture audio à partir de n'importe quel moment
         super().end_headers()
 
     def list_directory(self, path):            # pas de listing de dossiers

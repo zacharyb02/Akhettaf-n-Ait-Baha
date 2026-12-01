@@ -26,6 +26,10 @@
   #money small { display:block; font-size:13px; color:#fff; opacity:.85; font-weight:500; }
   #speed { bottom:22px; right:16px; background:var(--panel); padding:8px 14px; border-radius:10px; font-size:28px; font-variant-numeric:tabular-nums; text-align:right; }
   #speed span { font-size:14px; opacity:.8; }
+  #radio { bottom:92px; right:16px; background:var(--panel); padding:6px 12px; border-radius:10px; font-size:15px; text-align:right; transition:transform .15s; }
+  #radio.off { opacity:.55; }
+  #radio.pop { transform:scale(1.12); }
+  #radio small { display:block; font-size:11px; font-weight:500; opacity:.75; }
   #speed small { display:block; font-size:12px; font-weight:500; opacity:.85; }
   #hint { bottom:30px; left:50%; transform:translateX(-50%); background:var(--panel); padding:8px 16px; border-radius:20px; font-size:16px; text-align:center; min-width:250px; visibility:hidden; }
   #hintBar { height:6px; border-radius:3px; background:rgba(255,255,255,.2); margin-top:6px; overflow:hidden; }
@@ -103,6 +107,7 @@
 <div id="timerBox" class="hud"><div id="timer">60.0</div><div id="timerBar"><div id="timerFill"></div></div></div>
 <div id="money" class="hud">0 Dhs<small>0 course</small></div>
 <div id="speed" class="hud">0 <span>km/h</span></div>
+<div id="radio" class="hud off">📻 Radio éteinte<small>R : allumer · T : changer</small></div>
 <div id="hint" class="hud"><span id="hintText">Arrête-toi dans la zone</span><div id="hintBar"><div id="hintFill"></div></div></div>
 <canvas id="minimap" class="hud"></canvas>
 <div id="attrib">© OpenStreetMap contributors</div>
@@ -126,6 +131,8 @@
       <span><kbd>S</kbd> <kbd>↓</kbd></span><span>Freiner / marche arrière</span>
       <span><kbd>Q</kbd>/<kbd>A</kbd> <kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd></span><span>Tourner</span>
       <span><kbd>Espace</kbd></span><span>Frein à main</span>
+      <span><kbd>R</kbd></span><span>Radio : allumer / éteindre</span>
+      <span><kbd>T</kbd></span><span>Radio : changer de station</span>
       <span><kbd>Échap</kbd></span><span>Pause</span>
     </div>
     <div class="profile">
@@ -1770,6 +1777,7 @@ function startGame() {
   taxi.root.rotation.set(0, taxi.heading, 0);
   game.money = 0; game.rides = 0; game.shake = 0;
   bank.add(0, 0, 1);
+  radio.tune = true;                                       // la radio reprend à un moment au hasard
   scene.fog.near = 250; scene.fog.far = 1100;
   peds.spawn(taxi.pos.x, taxi.pos.z);
   traffic.spawn();
@@ -1819,6 +1827,72 @@ function showEnd() {
   loadBoard();
   showScreen('endScreen');
 }
+
+/* ---- radio du taxi : deux stations (fichiers en boucle), R allume / éteint, T change de station ----
+   Comme une vraie radio, on tombe au milieu de l'émission : à chaque fois qu'on règle une station (début de partie,
+   T, ou R pour rallumer) elle reprend à un moment tiré au hasard. Après une pause, elle reprend où elle en était.
+   Elle ne joue que pendant la conduite (coupée en pause et hors partie).
+   Les fichiers sont à déposer dans assets/radio/ ; s'il en manque un, le HUD l'indique et le jeu continue. */
+const RADIO = {
+  VOLUME: 0.6,
+  STATIONS: [
+    { name: 'Radio 1', src: 'assets/radio/1.mp3' },
+    { name: 'Radio 2', src: 'assets/radio/2.mp3' },
+  ],
+};
+const radio = {
+  on: lsGet('taxiNAitBaha.radio.on') !== '0',            // allumée par défaut ; le choix est retenu
+  ch: clamp(parseInt(lsGet('taxiNAitBaha.radio.ch') || '0', 10) || 0, 0, RADIO.STATIONS.length - 1),
+  players: [], playing: -1, popT: 0, tune: true,   // tune : la prochaine lecture part d'un moment au hasard
+  player(i) {
+    if (!this.players[i]) {
+      const a = new Audio();
+      a.src = RADIO.STATIONS[i].src; a.loop = true; a.preload = 'auto'; a.volume = RADIO.VOLUME;
+      a.addEventListener('error', () => { a.missing = true; this.render(); });
+      this.players[i] = a;
+    }
+    return this.players[i];
+  },
+  // à chaque image : la station voulue joue seulement si la radio est allumée et qu'on conduit
+  sync() {
+    const want = this.on && (game.state === 'play' || game.state === 'dying') ? this.ch : -1;
+    if (want === this.playing) return;
+    if (this.playing >= 0) this.players[this.playing].pause();
+    this.playing = want;
+    if (want >= 0) {
+      const a = this.player(want);
+      if (this.tune) { this.tune = false; this.randomSeek(a); }
+      a.play().catch(() => {});                           // fichier absent : signalé par l'événement 'error'
+    }
+  },
+  randomSeek(a) {
+    const go = () => { if (isFinite(a.duration) && a.duration > 0) a.currentTime = Math.random() * a.duration; };
+    if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });   // durée pas encore connue
+  },
+  toggle() { this.on = !this.on; this.tune = this.on; lsSet('taxiNAitBaha.radio.on', this.on ? '1' : '0'); this.changed(); },
+  next() {
+    this.ch = (this.ch + 1) % RADIO.STATIONS.length; this.tune = true; lsSet('taxiNAitBaha.radio.ch', String(this.ch));
+    if (!this.on) { this.on = true; lsSet('taxiNAitBaha.radio.on', '1'); }   // zapper rallume la radio
+    this.changed();
+  },
+  changed() {
+    this.sync(); this.render();
+    const el = $('radio'); el.classList.add('pop'); clearTimeout(this.popT); this.popT = setTimeout(() => el.classList.remove('pop'), 150);
+  },
+  render() {
+    const el = $('radio'), st = RADIO.STATIONS[this.ch], miss = this.players[this.ch]?.missing;
+    el.classList.toggle('off', !this.on);
+    el.innerHTML = this.on
+      ? `📻 ${esc(st.name)}<small>${miss ? `fichier manquant : ${esc(st.src)}` : 'R : éteindre · T : changer'}</small>`
+      : `📻 Radio éteinte<small>R : allumer · T : changer</small>`;
+  },
+};
+radio.render();
+addEventListener('keydown', e => {
+  if (e.repeat || e.target instanceof HTMLInputElement || game.state !== 'play') return;
+  if (e.code === 'KeyR') radio.toggle();
+  else if (e.code === 'KeyT') radio.next();
+});
 
 function togglePause() {
   if (game.state === 'play') { game.state = 'paused'; showScreen('pauseScreen'); }
@@ -2457,7 +2531,12 @@ const TRAFFIC = {
   V_MAIN: 12, V_STREET: 8, V_TURN: 4.5,          // m/s
   ACC: 3, DEC: 7, BLOCKED_UTURN: 5,              // bloquée 5 s (taxi garé en face…) -> demi-tour
   PENALTY: 10,                                   // Dhs perdus quand le taxi percute une voiture
+  ZONE_CLEAR: 40,                                // taxi à moins de 40 m d'une zone active : les voitures la laissent libre
+  ZONE_SPAWN: 35,                                // aucune voiture ne (ré)apparaît à moins de 35 m d'une zone active
 };
+// zones où le taxi doit s'arrêter : prises en charge proposées, ou dépose de la course en cours
+const activeZones = () => game.ride ? [game.ride.b.zone] : game.requests.map(r => r.a.zone);
+const awayFromZones = (zones, x, z) => zones.every(q => Math.hypot(q.x - x, q.z - z) > TRAFFIC.ZONE_SPAWN);
 const CAR_COLORS = [0xf2f2f0, 0xb8bcc2, 0x5a5f66, 0x1f3a68, 0x9c1c1c, 0xd8c9a3, 0x1d1f22, 0x2f5d3a, 0xc9a227, 0x7a2e1f];
 const carDrivable = rd => rd._cls !== R_TRACK && rd.type !== 'service' && rd.type !== 'pedestrian';
 
@@ -2605,7 +2684,8 @@ const traffic = {
     const placed = [];
     for (const c of this.cars) {
       const ok = (x, z) => { const d = Math.hypot(x - taxi.pos.x, z - taxi.pos.z); return d > TRAFFIC.START_MIN && d < TRAFFIC.SPAWN_R && placed.every(([px, pz]) => Math.hypot(px - x, pz - z) > TRAFFIC.GAP); };
-      if (this.randomPlace(c, ok) || this.randomPlace(c, (x, z) => Math.hypot(x - taxi.pos.x, z - taxi.pos.z) > TRAFFIC.START_MIN)) placed.push([c.x, c.z]);
+      const zones = activeZones(), okZ = (x, z) => ok(x, z) && awayFromZones(zones, x, z);
+      if (this.randomPlace(c, okZ) || this.randomPlace(c, ok) || this.randomPlace(c, (x, z) => Math.hypot(x - taxi.pos.x, z - taxi.pos.z) > TRAFFIC.START_MIN)) placed.push([c.x, c.z]);
     }
   },
   uturn(c) {
@@ -2618,11 +2698,12 @@ const traffic = {
   update(dt) {
     if (!this.cars.length) return;
     const G = city.graph, tfx = Math.sin(taxi.heading), tfz = Math.cos(taxi.heading);
+    const zones = activeZones(), guarded = zones.filter(q => Math.hypot(q.x - taxi.pos.x, q.z - taxi.pos.z) < TRAFFIC.ZONE_CLEAR);
     for (const c of this.cars) {
       const dTaxi = Math.hypot(c.x - taxi.pos.x, c.z - taxi.pos.z);
       if (dTaxi > TRAFFIC.KEEP_R && !peds.onScreen(c.x, c.z)) {   // trop loin : réapparaît derrière la caméra
         this.randomPlace(c, (x, z) => { const dx = x - taxi.pos.x, dz = z - taxi.pos.z, d = Math.hypot(dx, dz);
-          return d > TRAFFIC.TELE_MIN && d < TRAFFIC.TELE_MAX && dx * tfx + dz * tfz < 0 && !peds.onScreen(x, z) && this.cars.every(o => o === c || Math.hypot(o.x - x, o.z - z) > 15); });
+          return d > TRAFFIC.TELE_MIN && d < TRAFFIC.TELE_MAX && dx * tfx + dz * tfz < 0 && !peds.onScreen(x, z) && this.cars.every(o => o === c || Math.hypot(o.x - x, o.z - z) > 15) && awayFromZones(zones, x, z); });
         continue;
       }
       const fx = Math.sin(c.heading), fz = Math.cos(c.heading), rx = fz, rz = -fx;
@@ -2645,6 +2726,12 @@ const traffic = {
         }
       };
       check(taxi.pos.x, taxi.pos.z, taxi.halfW, taxi.halfL);
+      // zone de prise en charge / dépose où le taxi arrive : les voitures venant d'en face (plus loin du taxi que la
+      // zone) s'arrêtent avant et font demi-tour au bout de BLOCKED_UTURN ; une voiture déjà dedans, ou entre le taxi et
+      // la zone (elle roule devant lui), continue et dégage : s'arrêter avant la zone la mettrait sur sa route
+      for (const q of guarded)
+        if (Math.hypot(q.x - c.x, q.z - c.z) >= CFG.ZONE_R + c.halfL && dTaxi > Math.hypot(q.x - taxi.pos.x, q.z - taxi.pos.z))
+          check(q.x, q.z, CFG.ZONE_R - 1, CFG.ZONE_R);
       for (const o of this.cars) if (o !== c && o.mesh.visible) check(o.x, o.z, o.halfW, o.halfL);
       for (const p of peds.list) if (p.holder.visible) check(p.x, p.z, PED.R, PED.R);
       if (c.stun > 0) { c.stun -= dt; vt = 0; }
@@ -2733,6 +2820,7 @@ const perf = { t: 0, n: 0, degraded: false };
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  radio.sync();
   const t = now / 1000;
 
   if (game.state === 'play') {
