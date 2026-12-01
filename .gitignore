@@ -6,3 +6,5 @@ assets/textures/raw/
 assets/models/raw/
 # aperçus de tuilage (régénérés par tools/textures/process.py, ~38 Mo)
 tools/textures/*.png
+# portefeuilles des joueurs (tools/serve_lan.py)
+.saves/
