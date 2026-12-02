@@ -12,16 +12,21 @@ récupère les passants qui te font signe et dépose-les à temps pour gagner un
 | ![Un client fait signe au bord du trottoir pendant que le taxi arrive](docs/images/client.jpg) | ![Le taxi suit une voiture à la sortie de la ville](docs/images/route.jpg) |
 | **Un client te fait signe** : arrête-toi dans la zone verte, il monte. | **De vraies rues**, des voitures à suivre… et à ne pas accrocher. |
 | ![Une passante marche sur le trottoir d'une rue du centre](docs/images/pietons.jpg) | ![Aït Baha vue du ciel : la ville, l'oued et les champs](docs/images/aerien.jpg) |
-| **Des passants partout**, qui marchent, traversent et s'écartent. | **Aït Baha** reconstituée depuis OpenStreetMap et le relief Copernicus. |
+| **Des passants partout**, qui marchent, traversent et ne t'esquivent pas. | **Aït Baha** reconstituée depuis OpenStreetMap et le relief Copernicus. |
 
 ## Lancer le jeu
 
-Depuis le dossier du jeu, lance un petit serveur local puis ouvre la page :
+Depuis le dossier du jeu, lance le serveur du jeu puis ouvre la page :
 
 ```bash
-python -m http.server 8000
-# puis http://localhost:8000
+python tools/serve_lan.py --local   # ce PC seulement : http://localhost:8000
+python tools/serve_lan.py           # + les PC du même réseau local (l'adresse à leur donner s'affiche)
 ```
+
+- **Portefeuille de chaque joueur** : sur l'écran titre, chacun entre son nom de chauffeur. L'argent gagné à chaque
+  partie s'ajoute à ce qu'il avait déjà, partie après partie, avec un classement des chauffeurs. Le serveur garde les
+  portefeuilles dans `.saves/players.json` (non versionné) : le même joueur retrouve son argent depuis n'importe quel
+  PC du réseau. Avec un autre serveur (`python -m http.server`) ou en `file://`, l'argent est gardé dans le navigateur.
 
 - Une connexion internet est nécessaire (Three.js est chargé depuis un CDN). Aucun build, aucune installation.
 - La carte est fournie dans `city.js` / `city.json` : aucun appel à une API pendant le jeu.
@@ -30,15 +35,18 @@ python -m http.server 8000
 
 ## Règles
 
-- Un passant attend au bord du trottoir et **fait signe** quand tu approches. Arrête-toi dans la **zone verte** :
-  il rejoint la portière et monte. Dépose-le ensuite dans la **zone jaune**.
+- **Balade libre** : tu roules où tu veux, sans chrono. Au fil de la route, des passants te **demandent une course**
+  (jusqu'à 3 à la fois, chacun avec sa **zone verte**). Prends-les… ou pas : un client ignoré finit par renoncer.
+- Arrête-toi dans une zone verte : le client rejoint la portière et monte. Dépose-le ensuite dans la **zone jaune**.
+  Les autres clients prennent un autre taxi, et de nouvelles demandes arrivent après la dépose.
 - Environ une course sur deux mène à un **vrai lieu** d'Aït Baha : pharmacies, cafés, Hôtel Al Adarissa, Terminus, TOTAL…
-- Chaque course dure **60 s maximum** (chrono calculé sur la distance réelle par les rues) : arrive trop tard et la partie est perdue.
+- Le **chrono démarre quand le client monte** : 60 s maximum, calculé sur la distance réelle par les rues. Arrive trop tard et la partie est perdue.
 - **Touche un bâtiment ou tombe dans l'oued** et la partie est perdue : traverse par le pont.
-- **Accroche une voiture : −10 $.** Touche un piéton : **−5 $** (personne n'est blessé, il recule d'un pas).
-- Hors des routes, le taxi roule au ralenti ; en montée il ralentit, en descente il accélère.
+- **Accroche une voiture : −10 Dhs.** Touche un piéton : **−5 Dhs** (personne n'est blessé ; il ne s'écarte pas, c'est à toi de l'éviter).
+  Les amendes se paient toujours : l'argent de la partie (et le portefeuille) peut passer **sous zéro**.
+- Hors des routes, le taxi ne dépasse pas **20 km/h** ; en montée il ralentit, en descente il accélère.
 - Le revêtement compte : vitesse max 100 % sur la route principale, 90 % dans les rues, 75 % sur les pistes (et moins d'adhérence en virage).
-- Tarif : 10 $ + 0,08 $ par mètre ; pourboire de +50 % si tu arrives vite.
+- Tarif en dirhams : **6 à 25 Dhs** selon la distance de la course par les rues (6 Dhs jusqu'à 150 m, 25 Dhs à partir de 550 m) ; pourboire d'environ 20 % si tu arrives vite.
 
 ## Contrôles
 
@@ -48,20 +56,22 @@ python -m http.server 8000
 | S ou ↓ | Freiner, puis marche arrière |
 | Q / A, D ou ← → | Tourner |
 | Espace | Frein à main |
+| R | Radio : allumer / éteindre |
+| T | Radio : changer de station |
 | Échap | Pause |
 
 ## À l'écran
 
-- **Minimap** (en bas à gauche) : carte tournante centrée sur le taxi, le client (vert) puis la destination (jaune),
+- **Minimap** (en bas à gauche) : carte tournante centrée sur le taxi, les clients qui attendent (verts) puis la destination (jaune),
   le **tracé GPS** par les rues et les autres voitures (points gris). Le « N » indique le nord.
-- **Flèche** au-dessus du taxi vers la cible, **chrono** de la course, **argent**, vitesse et nom de la rue.
+- **Flèche** au-dessus du taxi vers le client le plus proche puis la destination, **chrono** (pendant une course), **argent**, vitesse et nom de la rue.
 
 ## La ville vivante
 
 ![Les six habitants d'Aït Baha : homme âgé en djellaba, femme âgée au châle, femme en djellaba bleue, commerçant, étudiante, adolescent au maillot rouge](docs/images/personnages.jpg)
 
-- **30 piétons** marchent sur les trottoirs, traversent aux carrefours, s'arrêtent devant les vitrines et tournent la
-  tête vers le taxi. Ils s'écartent quand tu fonces vers eux.
+- **60 piétons** marchent sur les trottoirs, traversent aux carrefours, s'arrêtent devant les vitrines et tournent la
+  tête vers le taxi. Ils ne s'écartent pas : à toi de les éviter.
 - **Les clients sont des piétons** : chacun a un prénom (Lahcen, Fadma, Aicha, Youssef…), rejoint le trottoir,
   fait signe, monte à l'arrière, puis descend à destination et repart à pied.
 - **32 voitures** roulent à droite sur le réseau routier, ralentissent dans les virages, freinent derrière le taxi,
@@ -79,8 +89,9 @@ Zone de 1,4 km × 1,2 km (bbox S 30.06492, W -9.16189, N 30.07565, E -9.14734), 
 | --- | --- | --- |
 | Rues, pont, oued, sols, lieux | OpenStreetMap | Réel |
 | Relief | Copernicus DEM GLO-30, lissé, grille 5 m | Réel (534–667 m) |
-| Bâtiments | 6 bâtiments OSM + **1 829 générés** le long des rues | **Approximé** : aucune source libre d'empreintes satellite ne couvre Aït Baha |
+| Bâtiments | 6 bâtiments OSM + **3 270 générés** là où la vue satellite montre du bâti (îlots, ruelles, places vides comme sur la photo ; rien le long de l'oued ni dans le rond-point) | Emprise réelle, maisons **approximées** (la photo ne distingue pas chaque maison) |
 | Hauteurs des bâtiments | R+2 en moyenne, comme à Aït Baha (R+1 20 %, R+2 60 %, R+3 20 %, annexes en R+0/R+1) | Approximé |
+| Lieux | 12 lieux OSM + 4 relevés sur la vue satellite (PSM Market, Souk Arbaa, Café de Paris, Cimetière…), noms des grandes rues (Av. Mohammed V, P1011, R105) | Réel |
 | Arbres | Semés dans les champs et le long de l'oued | Approximé |
 | Façades, toits, minaret | 12 textures générées avec Higgsfield (style Anti-Atlas occidental) | Généré |
 | Revêtements | Route principale (2,7 km), rues goudronnées (15,0 km), pistes (1,7 km), carrefours, trottoirs : 6 textures Higgsfield, classe déduite d'OSM (type, `surface`, position en ville) | Généré, classement approximé |
@@ -89,6 +100,7 @@ Zone de 1,4 km × 1,2 km (bbox S 30.06492, W -9.16189, N 30.07565, E -9.14734), 
 | Voitures | Berlines, citadines, fourgons, pick-up en boîtes, construits dans le code | Procédural |
 
 Pour régénérer la carte ou l'adapter à une autre ville : voir [`tools/README.md`](tools/README.md).
+Sur la minimap, les lieux nommés (pharmacies, cafés, souk…) sont affichés avec leur nom.
 
 ## Assets et outils
 
@@ -128,7 +140,7 @@ côte, au repos et en marche selon trois méthodes, avec plateau tournant et squ
 
 - © OpenStreetMap contributors (ODbL)
 - Relief : produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
-- Bâtiments générés procéduralement le long des rues OSM
+- Bâtiments générés là où une vue satellite montre du bâti
 - Textures : générées avec Higgsfield
 - Road textures: generated with Higgsfield
 - Taxi model: generated with Higgsfield (SAM 3D)

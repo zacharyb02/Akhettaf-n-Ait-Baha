@@ -547,6 +547,218 @@ def procedural_fill(f: Frame, roads, real_buildings, road_buf, zone) -> list[dic
     return out
 
 
+# --------------------------------------------------------------------------- remplissage d'après la capture satellite
+SAT = HERE / "satellite"
+
+
+def load_satellite(f: Frame):
+    """Masques de tools/satellite/ (trace_builtup.py) remis sur la grille de procedural_fill : ligne 0 = sud."""
+    meta = json.loads((SAT / "satellite.json").read_text(encoding="utf-8"))["grid"]
+    from PIL import Image
+    built = np.flipud(np.asarray(Image.open(SAT / "builtup.png")) > 0)
+    alleys = np.flipud(np.asarray(Image.open(SAT / "alleys.png")) > 0)
+    nx, nz = ceil(2 * f.half_e), ceil(2 * f.half_n)
+    if built.shape != (nz, nx) or abs(meta["e0"] + f.half_e) > 0.5:
+        raise SystemExit(f"[sat] tools/satellite/ a été tracé pour une autre carte ({built.shape} au lieu de {(nz, nx)}) : "
+                         "relance tools/satellite/trace_builtup.py")
+    return built, alleys
+
+
+OUED_CLEAR = 40.0   # m : pas de maisons à moins de 40 m du lit de l'oued (lit sec bien plus large que le chenal OSM)
+
+
+def satellite_fill(f: Frame, osm: dict, roads, real_buildings, road_buf) -> list[dict]:
+    """Bâtiments là où la capture satellite montre du bâti, et seulement là.
+    1) le long des rues OSM : des parcelles en façade, puis d'autres derrière (jusqu'à 4 rangs), tant que le bâti continue ;
+    2) les cœurs d'îlots restants (bordés par des ruelles absentes d'OSM) : pavés de parcelles alignées sur l'îlot.
+    Les rues visibles sur la capture mais absentes d'OSM restent libres : ce sont des ruelles en terre."""
+    built, alleys = load_satellite(f)
+    nx, nz = ceil(2 * f.half_e), ceil(2 * f.half_n)
+    occ = np.zeros((nz, nx), dtype=bool)
+    xs = -f.half_e + np.arange(nx) + 0.5
+    zs = -f.half_n + np.arange(nz) + 0.5
+
+    def window(g):
+        x0, y0, x1, y1 = g.bounds
+        i0, i1 = max(0, int(x0 + f.half_e)), min(nx, int(ceil(x1 + f.half_e)) + 1)
+        j0, j1 = max(0, int(y0 + f.half_n)), min(nz, int(ceil(y1 + f.half_n)) + 1)
+        return i0, i1, j0, j1
+
+    def raster(g):
+        i0, i1, j0, j1 = window(g)
+        if i1 > i0 and j1 > j0:
+            X, Y = np.meshgrid(xs[i0:i1], zs[j0:j1])
+            occ[j0:j1, i0:i1] |= contains_xy(g, X, Y)
+
+    raster(road_buf)
+    for b in real_buildings:
+        raster(Polygon(b["pts"]))
+    for rd in roads:                      # pas de maisons sur le pont
+        if rd["bridge"]:
+            raster(LineString(rd["pts"]).buffer(rd["w"] / 2 + 8))
+    # ni le long de l'oued, ni au milieu d'un rond-point
+    rings = []
+    for el in osm["elements"]:
+        t = el.get("tags", {})
+        if el["type"] != "way":
+            continue
+        if t.get("waterway") in WATERWAY_W:
+            raster(LineString(way_coords(f, el)).buffer(OUED_CLEAR + 1))   # +1 : grille de 1 m
+        elif t.get("junction") in ("roundabout", "circular"):
+            rings.extend(way_coords(f, el))
+        elif t.get("leisure") in ("pitch", "stadium", "park") or t.get("landuse") == "cemetery" \
+                or t.get("amenity") == "grave_yard":
+            # terrain de foot (sa pelouse ressemble à du bâti pour le classifieur), parc, cimetière : jamais de maisons
+            c = way_coords(f, el)
+            if len(c) >= 4 and c[0] == c[-1]:
+                raster(make_valid(Polygon(c)).buffer(1.0))
+    if len(rings) >= 3:
+        raster(shapely.MultiPoint(rings).convex_hull.buffer(1.0))
+    # ruelles de la capture : tracé approximatif (largeur dessinée par la carte) -> une parcelle peut les mordre un peu
+    soft = alleys & ~occ
+
+    lots, placed = [], {}
+
+    def try_lot(o, u, n, fr, dp, min_built):
+        """Parcelle rectangle d'origine o, de fr m le long de u et dp m le long de n."""
+        corners = [o, o + u * fr, o + u * fr + n * dp, o + n * dp]
+        rect = Polygon(corners)
+        if not f.clip.contains(rect):
+            return False
+        i0, i1, j0, j1 = window(rect)
+        if i1 <= i0 or j1 <= j0:
+            return False
+        X, Y = np.meshgrid(xs[i0:i1], zs[j0:j1])
+        dx, dy = X - o[0], Y - o[1]
+        pa, pb = dx * u[0] + dy * u[1], dx * n[0] + dy * n[1]
+        inside = (pa >= 0) & (pa <= fr) & (pb >= 0) & (pb <= dp)
+        if inside.sum() < 8:
+            return False
+        sub = occ[j0:j1, i0:i1]
+        if sub[inside].any() or built[j0:j1, i0:i1][inside].mean() < min_built                 or soft[j0:j1, i0:i1][inside].mean() > 0.15:
+            return False
+        c = rect.centroid
+        hk = (int(c.x // 20), int(c.y // 20))
+        near = [q for di in (-1, 0, 1) for dj in (-1, 0, 1) for q in placed.get((hk[0] + di, hk[1] + dj), [])]
+        if any(rect.intersection(q).area > 0.25 for q in near):
+            return False
+        sub[inside] = True
+        placed.setdefault(hk, []).append(rect)
+        lots.append(orient(rect, 1.0))
+        return True
+
+    # 1) façades sur les rues OSM, puis rangs arrière
+    for rd in sorted(roads, key=lambda r: str(r["id"])):
+        if rd["bridge"]:
+            continue
+        rng = np.random.default_rng(seed_of("sat-" + str(rd["id"])))
+        pts = np.asarray(rd["pts"], dtype=float)
+        setback = rd["w"] / 2 + 1.5
+        for side in (1, -1):
+            for a, b in zip(pts[:-1], pts[1:]):
+                seg = b - a
+                L = float(np.hypot(*seg))
+                if L < 12:
+                    continue
+                u = seg / L
+                n = np.array([-u[1], u[0]]) * side
+                s = 4.0
+                while True:
+                    fr = rng.uniform(6, 11)
+                    if s + fr > L - 4:
+                        break
+                    off = setback
+                    for row in range(4):
+                        need = 0.6 if row == 0 else 0.7
+                        for dp in (rng.uniform(8, 13), 7.0, 5.0):          # si ça ne rentre pas : moins profond
+                            if try_lot(a + u * s + n * off, u, n, fr, dp, need):
+                                off += dp
+                                break
+                        else:
+                            break
+                    s += fr
+    n_front = len(lots)
+
+    # 2) cœurs d'îlots : composantes bâties encore libres, pavées parallèlement à la rue OSM la plus proche
+    #    (axes principaux de l'îlot s'il n'y a pas de rue à moins de 60 m)
+    from scipy import ndimage as nd
+    segs = [(np.asarray(a, float), np.asarray(b, float)) for rd in roads if not rd["bridge"]
+            for a, b in zip(rd["pts"][:-1], rd["pts"][1:]) if np.hypot(b[0] - a[0], b[1] - a[1]) > 3]
+    SA = np.array([a for a, _ in segs]); SB = np.array([b for _, b in segs])
+
+    def street_dir(c):
+        d = SB - SA
+        t = np.clip(((c - SA) * d).sum(1) / (d * d).sum(1), 0, 1)
+        dist = np.hypot(*(SA + d * t[:, None] - c).T)
+        k = int(dist.argmin())
+        return (d[k] / np.hypot(*d[k])) if dist[k] < 60 else None
+
+    free = built & ~occ
+    lab, nlab = nd.label(free)
+    for k in range(1, nlab + 1):
+        jj, ii = np.nonzero(lab == k)
+        if len(ii) < 60:
+            continue
+        P = np.stack([xs[ii], zs[jj]], 1)
+        c0 = P.mean(0)
+        u = street_dir(c0)
+        if u is None:
+            u = np.linalg.eigh(np.cov((P - c0).T))[1][:, 1]
+        n = np.array([-u[1], u[0]])
+        pu, pn = (P - c0) @ u, (P - c0) @ n
+        rng = np.random.default_rng(seed_of(f"core-{int(c0[0])}-{int(c0[1])}"))
+        # grandes parcelles, puis de plus en plus petites dans les restes (deux calages de grille chacune)
+        for fr, dp, need in ((9, 11, 0.8), (6, 7, 0.7), (4.5, 5, 0.65)):
+            for phase in (0.0, 0.5):
+                t = pn.min() - phase * dp
+                while t < pn.max():
+                    d = dp * rng.uniform(0.85, 1.15)
+                    sx = pu.min() - phase * fr
+                    while sx < pu.max():
+                        w_ = fr * rng.uniform(0.8, 1.2)
+                        try_lot(c0 + u * sx + n * t, u, n, w_, d, need)
+                        sx += w_
+                    t += d
+    log(f"[sat] {len(lots)} parcelles : {n_front} sur les rues OSM, {len(lots) - n_front} en cœur d'îlot")
+
+    lots.sort(key=lambda p: (round(p.centroid.y, 1), round(p.centroid.x, 1)))
+    out = []
+    for k, p in enumerate(lots):
+        bid = f"sat-{k}"
+        out.append({"id": bid, "src": "gen", "h": r2(building_height({}, p.area, bid)),
+                    "pts": pts_out(list(p.exterior.coords)[:-1])})
+    return out
+
+
+def satellite_places(f: Frame, pois: list[dict], roads: list[dict]):
+    """Lieux nommés de la capture (tools/satellite/places.json) : remplacent les lieux OSM de même nom (position de la
+    capture), s'ajoutent sinon ; les grandes rues reçoivent leur nom (affiché sous le compteur)."""
+    data = json.loads((SAT / "places.json").read_text(encoding="utf-8"))
+    norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower().replace("é", "e").replace("ï", "i").replace("du ", "de "))
+    for k, pl in enumerate(data["places"]):
+        same = [p for p in pois if p["name"] and norm(p["name"]) == norm(pl["name"])]
+        if same:
+            for p in same:
+                p["pos"] = pl["pos"]
+                p["name"] = pl["name"]
+        else:
+            pois.append({"id": f"sat{k}", "kind": pl["kind"], "name": pl["name"], "pos": pl["pos"]})
+    named = 0
+    for st in data["streets"]:
+        marks = [Point(*q) for q in st["pts"]]
+        for rd in roads:
+            if rd["type"] in ("track", "service", "footway", "path"):
+                continue
+            line = LineString(rd["pts"])
+            if line.length > 15 and sum(line.distance(m) < 18 for m in marks) >= 1 and not rd["name"]:
+                # la rue doit suivre la direction de l'étiquette : au moins 60 % de sa longueur près du tracé
+                trace = LineString([tuple(q) for q in st["pts"]]) if len(st["pts"]) > 1 else marks[0]
+                if line.intersection(trace.buffer(25)).length >= 0.6 * line.length:
+                    rd["name"] = st["name"]
+                    named += 1
+    log(f"[sat] lieux : {len(data['places'])} de la capture ; {named} tronçons de rue nommés")
+
+
 def check_buildings(buildings, roads) -> list[str]:
     errs = []
     polys = [Polygon(b["pts"]) for b in buildings]
@@ -868,9 +1080,10 @@ def main():
     ap.add_argument("--size", type=float, default=1000)
     ap.add_argument("--out", default="city.json")
     ap.add_argument("--country", default="MAR", help="ISO3 partition of the VIDA buildings dataset")
-    ap.add_argument("--fill", choices=["zones", "streets"], default="zones",
-                    help="procedural fill: only in OSM residential zones (spec), or along all neighbourhood streets "
-                         "(when no satellite footprints exist, e.g. Aït Baha)")
+    ap.add_argument("--fill", choices=["zones", "streets", "satellite"], default="zones",
+                    help="procedural fill: only in OSM residential zones (spec), along all neighbourhood streets "
+                         "(when no satellite footprints exist), or where tools/satellite/builtup.png shows buildings "
+                         "(traced from a satellite view by tools/satellite/trace_builtup.py, e.g. Aït Baha)")
     ap.add_argument("--no-check", action="store_true", help="do not fail on sanity checks")
     a = ap.parse_args()
     if a.bbox:
@@ -889,12 +1102,16 @@ def main():
     # phase 2 : empreintes satellite + remplissage procédural
     road_buf = road_union(roads, 0.5)
     ml = clean_footprints(f, fetch_footprints(f, a.country), osm_buildings, road_buf)
-    if a.fill == "streets":
+    if a.fill in ("streets", "satellite"):
         zone = builtup_zone(f, osm, roads)
-        log(f"[gen] fill mode 'streets': built-up zone {zone.area / 1e4:.1f} ha")
+        log(f"[gen] fill mode '{a.fill}': built-up zone {zone.area / 1e4:.1f} ha")
     else:
         zone = residential_zones(f, osm)
-    gen = procedural_fill(f, roads, osm_buildings + ml, road_buf, zone)
+    if a.fill == "satellite":
+        gen = satellite_fill(f, osm, roads, osm_buildings + ml, road_buf)
+        satellite_places(f, pois, roads)
+    else:
+        gen = procedural_fill(f, roads, osm_buildings + ml, road_buf, zone)
     buildings = osm_buildings + ml + gen
 
     # phase 3 : relief
@@ -902,7 +1119,7 @@ def main():
 
     # phase 4 : eau, sols, arbres
     water, water_geom = extract_water(f, osm, roads)
-    ground, cls_polys = ground_classes(f, osm, water_geom, terrain, zone if a.fill == "streets" else None)
+    ground, cls_polys = ground_classes(f, osm, water_geom, terrain, zone if a.fill != "zones" else None)
     trees = build_trees(f, osm, cls_polys, water["lines"], roads, buildings, water_geom)
     mark_in_town(roads, cls_polys)
     lengths = Counter()
@@ -915,7 +1132,9 @@ def main():
                  "bbox": {"S": f.S, "W": f.W, "N": f.N, "E": f.E},
                  "half": [r2(f.half_e), r2(f.half_n)], "version": 2, "phase": 4},
         "attribution": [ATTRIBUTION_OSM] + ([ATTRIBUTION_BUILDINGS] if ml else [])
-                       + (["Bâtiments générés procéduralement le long des rues OSM (pas de données satellite libres pour cette zone)"]
+                       + ((["Bâtiments générés là où une vue satellite montre du bâti (emprises approximées)"]
+                           if a.fill == "satellite" else
+                           ["Bâtiments générés procéduralement le long des rues OSM (pas de données satellite libres pour cette zone)"])
                           if gen else []) + [ATTRIBUTION_DEM],
         "terrain": terrain,
         "ground": ground,
@@ -950,8 +1169,8 @@ def main():
     if len(roads) < 100:
         errs.append("fewer than 100 roads — wrong bbox or empty OSM response")
     if len(ml) < 300:
-        if a.fill == "streets":
-            log(f"[check] WARN: only {len(ml)} ml buildings — accepted because --fill streets was chosen "
+        if a.fill != "zones":
+            log(f"[check] WARN: only {len(ml)} ml buildings — accepted because --fill {a.fill} was chosen "
                 "(no free footprint coverage for this town)")
         else:
             errs.append(f"only {len(ml)} ml buildings (expected >= 300) — coverage or query problem; "

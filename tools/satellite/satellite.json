@@ -1,0 +1,21 @@
+{
+ "grid": {
+  "res": 1.0,
+  "e0": -700.85,
+  "n0": 597.23,
+  "w": 1402,
+  "h": 1195,
+  "origin": "north-west corner, rows go south"
+ },
+ "registration": {
+  "m_per_px": 1.42773280265745,
+  "origin_px": [
+   506.74221043974626,
+   410.6543326299872
+  ],
+  "rotation_deg": 0.0031045108101272543,
+  "osm_match": 0.7953063885267275
+ },
+ "source": "capture d'écran Google Maps (satellite), non redistribuée",
+ "coverage": 0.9723849372384937
+}

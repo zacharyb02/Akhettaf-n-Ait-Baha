@@ -16,6 +16,7 @@
   #status { top:16px; left:16px; background:var(--panel); padding:10px 14px; border-radius:10px; font-size:16px; line-height:1.35; max-width:min(42vw, 340px); }
   #status small { display:block; font-weight:500; opacity:.85; font-size:13px; }
   #timerBox { top:12px; left:50%; transform:translateX(-50%); text-align:center; }
+  body:not(.onride) #timerBox { display:none; }
   #timer { font-size:44px; font-variant-numeric:tabular-nums; }
   #timer.low { color:var(--red); }
   #timerBar { width:220px; height:8px; background:rgba(0,0,0,.35); border-radius:4px; overflow:hidden; margin:2px auto 0; }
@@ -25,6 +26,10 @@
   #money small { display:block; font-size:13px; color:#fff; opacity:.85; font-weight:500; }
   #speed { bottom:22px; right:16px; background:var(--panel); padding:8px 14px; border-radius:10px; font-size:28px; font-variant-numeric:tabular-nums; text-align:right; }
   #speed span { font-size:14px; opacity:.8; }
+  #radio { bottom:92px; right:16px; background:var(--panel); padding:6px 12px; border-radius:10px; font-size:15px; text-align:right; transition:transform .15s; }
+  #radio.off { opacity:.55; }
+  #radio.pop { transform:scale(1.12); }
+  #radio small { display:block; font-size:11px; font-weight:500; opacity:.75; }
   #speed small { display:block; font-size:12px; font-weight:500; opacity:.85; }
   #hint { bottom:30px; left:50%; transform:translateX(-50%); background:var(--panel); padding:8px 16px; border-radius:20px; font-size:16px; text-align:center; min-width:250px; visibility:hidden; }
   #hintBar { height:6px; border-radius:3px; background:rgba(255,255,255,.2); margin-top:6px; overflow:hidden; }
@@ -66,6 +71,19 @@
   .stats { display:flex; justify-content:center; gap:28px; margin:16px 0 22px; }
   .stats div { font-size:13px; opacity:.9; }
   .stats b { display:block; font-size:30px; color:var(--yellow); }
+  .profile { display:flex; flex-direction:column; align-items:center; gap:6px; margin-bottom:16px; }
+  .profile label { font-size:13px; opacity:.85; }
+  .profile input { width:min(260px, 80%); padding:10px 12px; border-radius:10px; border:2px solid #3a3f57; background:#262a3d;
+    color:#fff; font:inherit; font-size:18px; text-align:center; }
+  .profile input:focus { outline:none; border-color:var(--yellow); }
+  .profile input.need { border-color:var(--red); animation:shake .3s; }
+  @keyframes shake { 25% { transform:translateX(-6px); } 75% { transform:translateX(6px); } }
+  .wallet { font-size:22px; font-weight:800; color:var(--yellow); min-height:28px; }
+  .wallet small { display:block; font-size:12px; font-weight:500; color:#fff; opacity:.75; }
+  .board { margin-top:10px; font-size:13px; text-align:left; display:none; }
+  .board summary { cursor:pointer; opacity:.8; text-align:center; }
+  .board ol { margin:6px auto 0; max-width:280px; padding-left:22px; line-height:1.6; }
+  .board li span { float:right; color:var(--yellow); font-weight:700; }
   .newbest { color:var(--green); font-weight:800; margin-bottom:12px; display:none; }
   .error { color:var(--red); font-size:14px; margin-top:12px; display:none; }
 </style>
@@ -87,8 +105,9 @@
 <!-- HUD -->
 <div id="status" class="hud">Cherche un client<small>—</small></div>
 <div id="timerBox" class="hud"><div id="timer">60.0</div><div id="timerBar"><div id="timerFill"></div></div></div>
-<div id="money" class="hud">0 $<small>0 course</small></div>
+<div id="money" class="hud">0 Dhs<small>0 course</small></div>
 <div id="speed" class="hud">0 <span>km/h</span></div>
+<div id="radio" class="hud off">📻 Radio éteinte<small>R : allumer · T : changer</small></div>
 <div id="hint" class="hud"><span id="hintText">Arrête-toi dans la zone</span><div id="hintBar"><div id="hintFill"></div></div></div>
 <canvas id="minimap" class="hud"></canvas>
 <div id="attrib">© OpenStreetMap contributors</div>
@@ -100,22 +119,31 @@
     <h1>TAXI <span>N'AIT BAHA</span></h1>
     <p class="sub">Roule dans les vraies rues d'Aït Baha : récupère les clients, dépose-les à temps et gagne un maximum d'argent.</p>
     <div class="rules">
-      ⏱ Chaque course dure <b>60 s maximum</b> — arrive trop tard et c'est fini.<br>
+      🚕 Balade-toi librement : des clients te font signe au fil de la route. Prends-les… ou pas.<br>
+      ⏱ Le chrono démarre quand le client monte (<b>60 s maximum</b>) : arrive trop tard et c'est fini.<br>
       💥 Touche un bâtiment ou tombe dans l'oued et c'est fini (passe par le pont).<br>
       🟢 Arrête-toi dans la zone verte pour faire monter le client,<br>
       🟡 puis dans la zone jaune pour le déposer. Vite = pourboire !<br>
-      🏜 Hors des routes, le taxi avance au ralenti.
+      🏜 Hors des routes, le taxi ne dépasse pas 20 km/h.
     </div>
     <div class="keys">
       <span><kbd>Z</kbd>/<kbd>W</kbd> <kbd>↑</kbd></span><span>Accélérer</span>
       <span><kbd>S</kbd> <kbd>↓</kbd></span><span>Freiner / marche arrière</span>
       <span><kbd>Q</kbd>/<kbd>A</kbd> <kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd></span><span>Tourner</span>
       <span><kbd>Espace</kbd></span><span>Frein à main</span>
+      <span><kbd>R</kbd></span><span>Radio : allumer / éteindre</span>
+      <span><kbd>T</kbd></span><span>Radio : changer de station</span>
       <span><kbd>Échap</kbd></span><span>Pause</span>
+    </div>
+    <div class="profile">
+      <label for="playerName">Ton nom de chauffeur</label>
+      <input id="playerName" maxlength="20" placeholder="ex. Youssef" autocomplete="off" spellcheck="false">
+      <div class="wallet" id="wallet"></div>
     </div>
     <button id="playBtn" disabled>Chargement…</button>
     <div class="error" id="loadError"></div>
-    <div class="best" id="bestTitle">Meilleur score : 0 $</div>
+    <div class="best" id="bestTitle"></div>
+    <details class="board" id="board"><summary>🏆 Classement des chauffeurs</summary><ol id="boardList"></ol></details>
     <details class="credits"><summary>Crédits</summary><ul id="creditsList"></ul></details>
   </div>
 </div>
@@ -131,11 +159,12 @@
     <h2 id="endTitle">Accident !</h2>
     <p class="sub" id="endReason"></p>
     <div class="stats">
-      <div><b id="endMoney">0 $</b>Argent gagné</div>
+      <div><b id="endMoney">0 Dhs</b>Gagné cette partie</div>
       <div><b id="endRides">0</b>Courses</div>
-      <div><b id="endBest">0 $</b>Record</div>
+      <div><b id="endWallet">0 Dhs</b>Portefeuille</div>
     </div>
-    <div class="newbest" id="newBest">🏆 Nouveau record !</div>
+    <div class="newbest" id="newBest">🏆 Nouveau record de partie !</div>
+    <div class="best" id="endSaved"></div>
     <button id="replayBtn">Rejouer</button>
   </div>
 </div>
@@ -151,7 +180,7 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
    ============================================================ */
 const CFG = {
   MAX_SPEED: 17,      // m/s (~61 km/h)
-  OFFROAD_SPEED: 7,   // m/s max hors route (sable / terre)
+  OFFROAD_SPEED: 20 / 3.6, // m/s max hors route (sable / terre) : 20 km/h
   MAX_REV: 6,
   ACCEL: 13,
   BRAKE: 26,
@@ -168,9 +197,17 @@ const CFG = {
   DROP_TIME: 0.6,
 
   GRAVITY_FACTOR: 4,  // effet de pente arcade : la montée freine, la descente accélère
-  RIDE_MAX: 60,       // une course ne dure jamais plus de 60 s
+  RIDE_MAX: 60,       // chrono d'une course (à partir de la montée du client) : jamais plus de 60 s
   RIDE_MIN: 15,
+  // balade libre : des clients font signe au fil de la route, on les prend… ou pas
+  REQ_MAX: 3,             // clients qui attendent en même temps, au plus
+  REQ_EVERY: [7, 15],     // s entre deux nouvelles demandes
+  REQ_FIRST: 2,           // s avant la première demande (début de partie, après une dépose)
+  REQ_TTL: 90,            // s : au-delà, le client renonce (sauf si le taxi arrive)
+  REQ_FAR: 420,           // m : taxi trop loin, le client renonce
   FAST_BONUS_RATIO: 0.35,
+  FARE_MIN: 6, FARE_MAX: 25,      // prix d'une course en Dhs, selon la distance par les rues
+  FARE_D0: 150, FARE_D1: 550,     // m : prix mini jusqu'à 150 m, maxi à partir de 550 m
   SPAWN_STEP: 20,     // un point de prise en charge tous les 20 m de rue
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -444,7 +481,494 @@ class SpatialHash {
   }
 }
 
+/* ============================================================
+   Grande mosquée d'Aït Baha (MOSQUE_AITBAHA.md) : modèle procédural d'après la photo de l'utilisateur
+   (assets/reference/mosque_aitbaha.png). Repère local : x le long de la façade (vers la droite vu de la place),
+   y vers le haut, z vers la place ; un seul mesh, un groupe (= un appel de dessin) par matériau.
+   ============================================================ */
+// Dimensions en mètres, estimées sur une seule photo : à corriger ici.
+const MOSQUE = {
+  osmId: 'osm-198642296',     // emprise OSM (way 198642296), confirmée par l'utilisateur le 01/12/2026
+  poiId: 'n2087487271',       // nœud place_of_worship : pas de minaret générique ici
+  // rad, direction de la place vue de la salle (0 = +z monde = sud). 2,81 = vers le nord-nord-est (jardin jusqu'à la
+  // R105) : la photo regarde la façade nord depuis le jardin, minaret à l'angle nord-est (à gauche), marches à
+  // l'ouest (à droite, en contrebas). Confirmé par l'utilisateur le 01/12/2026. null = face à la route la plus proche
+  facadeYaw: 2.81,
+  // centre de la salle sur la vue satellite : donne la position le long de la rue (alignée sur le parc) ; la salle est
+  // ensuite glissée vers la rue du jeu (OSM, ~7 m plus au sud que sur la vue satellite) pour ne laisser que `sidewalk` m
+  centerPx: [737, 465],
+  sidewalk: 4,                // m de trottoir entre le mur arrière (sud) et le bord de la chaussée
+  // terrain du site nivelé (plat d'avant en arrière, pente de la rue d'est en ouest) jusqu'à `margin` m autour de la
+  // salle, puis raccordé au relief sur `blend` m : la salle ne s'enfonce plus côté amont
+  // slopeKeep : part de la pente de la rue conservée sous le site (1 = toute, 0 = plat) ; 0,25 -> socle ≈ 2 m à l'ouest
+  // la rue de derrière est entièrement dans la zone plate (jusqu'à `beyondRoad` m au-delà de la chaussée) : le raccord
+  // au relief se fait dans les terrains, jamais sous la chaussée (sinon le relief perce la route)
+  level:    { margin: 12, blend: 24, slopeKeep: 0.25, beyondRoad: 4 },
+  plinth:   { height: 1.2 },  // sol de la salle au-dessus du point le plus haut du pied de façade (la pente : en dessous)
+  // façade nord = grand côté : 48 × 28 m (12 × 7 travées), mesuré sur la vue satellite (emprise OSM : 49 × 27 m).
+  // 8 m de haut : une travée M1 (4 m) sans étirement ; longueurs en travées entières : angles sur un pilastre
+  hall:     { width: 48, depth: 28, wallHeight: 8.0, bay: 4.0, storeys: 2 },
+  // bloc central surélevé sous le grand toit vert (vue satellite : environ 21 × 11 m) : 5 × 3 travées
+  central:  { width: 20, depth: 12, extraHeight: 2.5 },
+  roof:     { hipHeight: 3.2, overhang: 0.5, eaveBand: 0.45, eaveProjection: 0.5 },
+  minaret:  { side: 4.4, shaftHeight: 23, topHeight: 5, offsetFront: 1.5,
+              balcony: { projection: 0.35, thickness: 0.4 },
+              lantern: { side: 2.4, height: 3.2, capHeight: 1.2 },   // 3,2 m : la texture M4 (3:4) sans étirement
+              jamour:  { balls: [0.45, 0.35, 0.25], rod: 1.4 } },  // diamètres des boules, tige
+  porches:  [ { along: 0.18, width: 6, depth: 4, columnHeight: 3.6, roofHeight: 1.6 },
+              { along: 0.72, width: 6, depth: 4, columnHeight: 3.6, roofHeight: 1.6 } ],
+  steps:    { side: 'right', count: 7, width: 5 },
+  garden:   { depth: 40, sideMargin: 8 },   // jardin devant la façade nord, vers la R105
+  // la mosquée occupe tout son îlot (vue satellite fournie par l'utilisateur le 01/12/2026 : jardin jusqu'à la R105,
+  // grande place pavée à l'ouest) : tout lot généré joignable sans traverser de rue, à moins de blockRadius, est retiré
+  block:    { radius: 110, roads: ['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'trunk', 'service'] },
+  colors:   { render: 0xE3CC86, trim: 0xF2EFE6, terracotta: 0xB5543C, brass: 0xC9A24A,
+              grille: 0x2F5B45, column: 0xF2EFE6, water: 0x5B8FA8, flatRoof: 0xD6CFC0 },
+  // point de vue de la photo (page ouverte avec ?view=mosque) : repère local, hauteurs au-dessus du sol
+  // vue satellite fournie par l'utilisateur (assets/reference/mosque_satellite.png, nord en haut) : calée sur les rues
+  // OSM (coude de la rue ouest au pixel (130, 430) = point OSM est/nord refEN ; 6,6 px par mètre)
+  satellite: { pxPerM: 6.6, refPx: [130, 430], refEN: [330.4, 258.1] },
+  // parc à l'ouest de la mosquée, relevé en pixels sur la vue satellite (tout est modifiable ici)
+  park: {
+    paving: [[160, 280], [250, 212], [340, 215], [505, 335], [445, 505], [150, 408]],   // dallage clair (M8)
+    grid: { center: [367, 358], cols: 8, rows: 6, pitch: 4, size: 3.2, dark: [2, 5, 2, 3] }, // dalles grises (cols, rangs sombres)
+    bed: { line: [[258, 238], [207, 408]], width: 2, wall: 0.6 },                            // plate-bande surélevée ouest
+    strip: { line: [[295, 170], [345, 190], [400, 222], [470, 280], [545, 335]], width: 5 },   // bande plantée brune
+    arcade: { line: [[505, 333], [445, 503]], height: 3.2, radius: 1.6 },                     // arcade blanche festonnée
+    trees: [ // houppiers visibles sur la vue satellite
+      [213, 407], [245, 419], [274, 430], [307, 442], [340, 456], [376, 481],                // rangée le long de la rue
+      [242, 215], [222, 230], [240, 265], [224, 323], [209, 373], [172, 277],                // plate-bande ouest
+      [305, 171], [345, 180], [338, 205], [363, 219], [380, 213], [405, 230], [430, 250],    // bande plantée
+      [438, 277], [463, 294], [488, 307], [513, 182], [547, 190] ],
+    treeScale: [0.6, 0.8],
+  },
+  // depuis le jardin nord, comme la photo ; eye = hauteur au-dessus du niveau de la place (sol de la salle - socle)
+  photoView: { x: 14, z: 66, eye: 1.7, lookX: -4, lookY: 6, lookZ: 0, fov: 56 },
+};
+// texture M3 / M4 : part de la hauteur (depuis le haut) occupée par les merlons (mesuré sur les .webp)
+const MERLON_TOP = 0.173, MERLON_LANTERN = 0.139;
+const MOSQUE_TEX_NAMES = ['mosque_hall_bay', 'mosque_minaret_shaft', 'mosque_minaret_top', 'mosque_lantern', 'mosque_portal',
+  'roof_green_tile', 'eave_green_tile', 'plaza_pavers', 'grass_lawn'];
+const [MQ_BAY, MQ_SHAFT, MQ_TOP, MQ_LANTERN, MQ_PORTAL, MQ_ROOF, MQ_EAVE, MQ_PAVERS, MQ_LAWN,
+  MQ_STONE, MQ_TRIM, MQ_FLAT, MQ_BRASS, MQ_RENDER, MQ_TERRA] = Array.from({ length: 15 }, (_, i) => i);
+const MQ_FALLBACK = [0xE3CC86, 0xE3CC86, 0xE3CC86, 0xE3CC86, 0x7a4a2a, 0x3f7a4a, 0x3f7a4a, 0xbdbab2, 0x6f9a3a];
+let mosqueMaterials = [];
+
+function makeMosqueMaterials(textures) {
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()), C = MOSQUE.colors;
+  mosqueMaterials = MOSQUE_TEX_NAMES.map((name, i) => {
+    const t = textures[i], alpha = i === MQ_TOP || i === MQ_LANTERN;
+    if (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.colorSpace = THREE.SRGBColorSpace; }
+    const m = new THREE.MeshLambertMaterial({ map: t || null, color: t ? 0xffffff : MQ_FALLBACK[i], vertexColors: true, alphaTest: alpha && t ? 0.5 : 0 });
+    m.name = name;
+    return m;
+  });
+  mosqueMaterials[MQ_STONE] = buildingMaterials[T_STONE];
+  mosqueMaterials[MQ_TRIM] = new THREE.MeshLambertMaterial({ color: C.trim, vertexColors: true, name: 'mosque_trim' });
+  mosqueMaterials[MQ_FLAT] = new THREE.MeshLambertMaterial({ color: C.flatRoof, vertexColors: true, name: 'mosque_flat_roof' });
+  mosqueMaterials[MQ_BRASS] = new THREE.MeshStandardMaterial({ color: C.brass, metalness: 0.8, roughness: 0.35, vertexColors: true, name: 'mosque_brass' });
+  mosqueMaterials[MQ_RENDER] = new THREE.MeshLambertMaterial({ color: C.render, vertexColors: true, name: 'mosque_render' });
+  mosqueMaterials[MQ_TERRA] = new THREE.MeshLambertMaterial({ color: C.terracotta, vertexColors: true, name: 'mosque_terracotta' });
+}
+
+// géométrie libre (faces planes orientées, boîtes, géométries three.js) dans le format du BuildingBuilder
+const WHITE_C = new THREE.Color(1, 1, 1);
+class MosqueBuilder extends BuildingBuilder {
+  // face plane (3 ou 4 sommets [x, y, z]), uv par sommet ; l'ordre est corrigé pour que la normale aille vers `out`
+  face(m, P, UV, out, col = WHITE_C) {
+    const [a, b, c] = P, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    if (nx * out[0] + ny * out[1] + nz * out[2] < 0) { P = P.slice().reverse(); UV = UV.slice().reverse(); nx = -nx; ny = -ny; nz = -nz; }
+    const k = P.map((p, i) => this._v(m, p[0], p[1], p[2], nx, ny, nz, UV[i][0], UV[i][1], col));
+    this.g[m].i.push(k[0], k[1], k[2]);
+    if (k.length === 4) this.g[m].i.push(k[0], k[2], k[3]);
+  }
+  // uv « en mètres / s » sur un plan : u le long de l'arête A->B, v vers le haut de la pente
+  planarUV(P, A, B, s) {
+    const e1 = new THREE.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]).normalize();
+    const n = new THREE.Vector3().crossVectors(new THREE.Vector3(P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]),
+      new THREE.Vector3(P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2])).normalize();
+    const e2 = new THREE.Vector3().crossVectors(n, e1); if (e2.y < 0) e2.negate();
+    return P.map(p => { const d = new THREE.Vector3(p[0] - A[0], p[1] - A[1], p[2] - A[2]); return [d.dot(e1) / s, d.dot(e2) / s]; });
+  }
+  // mur vertical A -> B (A à gauche vu de l'extérieur, normale `out` dans le plan horizontal)
+  quadWall(m, A, B, y0, y1, u0, u1, v0, v1, ox, oz) {
+    this.face(m, [[A[0], y0, A[1]], [B[0], y0, B[1]], [B[0], y1, B[1]], [A[0], y1, A[1]]], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], [ox, 0, oz]);
+  }
+  // les 4 côtés d'un rectangle centré (cx, cz), chacun avec A à gauche vu de l'extérieur
+  static sides(cx, cz, hw, hd) {
+    return [[[cx - hw, cz + hd], [cx + hw, cz + hd], 0, 1], [[cx + hw, cz + hd], [cx + hw, cz - hd], 1, 0],
+            [[cx + hw, cz - hd], [cx - hw, cz - hd], 0, -1], [[cx - hw, cz - hd], [cx - hw, cz + hd], -1, 0]];
+  }
+  // pavé : côtés `side`, dessus `top`, dessous `bottom` (-1 = pas de face), uv en mètres / s
+  box(mats, cx, cz, hw, hd, y0, y1, s = 1) {
+    const [side, top, bottom] = Array.isArray(mats) ? mats : [mats, mats, mats];
+    if (side >= 0) for (const [A, B, ox, oz] of MosqueBuilder.sides(cx, cz, hw, hd)) {
+      const L = Math.hypot(B[0] - A[0], B[1] - A[1]);
+      this.quadWall(side, A, B, y0, y1, 0, L / s, y0 / s, y1 / s, ox, oz);
+    }
+    const r = (y, m, up) => this.face(m, [[cx - hw, y, cz - hd], [cx + hw, y, cz - hd], [cx + hw, y, cz + hd], [cx - hw, y, cz + hd]],
+      [[(cx - hw) / s, (cz - hd) / s], [(cx + hw) / s, (cz - hd) / s], [(cx + hw) / s, (cz + hd) / s], [(cx - hw) / s, (cz + hd) / s]], [0, up, 0]);
+    if (top >= 0) r(y1, top, 1);
+    if (bottom >= 0) r(y0, bottom, -1);
+  }
+  // géométrie three.js (sphère, cylindre, tore…) transformée par `matrix`
+  geometry(m, geo, matrix) {
+    const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(matrix);
+    const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+    const base = this.g[m].p.length / 3;
+    for (let i = 0; i < P.count; i++)
+      this._v(m, P.getX(i), P.getY(i), P.getZ(i), N.getX(i), N.getY(i), N.getZ(i), U ? U.getX(i) : 0, U ? U.getY(i) : 0, WHITE_C);
+    for (let i = 0; i < P.count; i++) this.g[m].i.push(base + i);
+  }
+}
+
+// repère du site : centre de l'emprise OSM, cap de la façade ; local <-> monde (x = est, z = -nord)
+function mosqueFrame(data) {
+  const b = data.buildings.find(q => q.id === MOSQUE.osmId);
+  if (!b) return null;
+  const poly = b.pts.map(([e, n]) => [e, -n]);
+  const cx0 = poly.reduce((s, p) => s + p[0], 0) / poly.length, cz0 = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+  let yaw = MOSQUE.facadeYaw;
+  if (yaw == null) {   // perpendiculaire au grand côté, tournée vers la route la plus proche
+    let best = null, bd = Infinity;
+    for (let i = 0; i < poly.length; i++) { const [a, c] = [poly[i], poly[(i + 1) % poly.length]], L = Math.hypot(c[0] - a[0], c[1] - a[1]); if (!best || L > best.L) best = { a, c, L }; }
+    const ax = (best.c[0] - best.a[0]) / best.L, az = (best.c[1] - best.a[1]) / best.L;
+    for (const s of [1, -1]) {
+      const px = cx0 - az * s * 20, pz = cz0 + ax * s * 20;
+      for (const rd of data.roads) for (const [e, n] of rd.pts) { const d = Math.hypot(e - px, -n - pz); if (d < bd) { bd = d; yaw = Math.atan2(-az * s, ax * s); } }
+    }
+  }
+  const sx = Math.sin(yaw), cs = Math.cos(yaw);
+  const H = MOSQUE.hall, G = MOSQUE.garden;
+  // la salle est alignée sur la rue de derrière (-z local) : on cherche le bord de la chaussée le long de -z depuis
+  // le centre de l'emprise, et on recule la salle pour laisser `sidewalk` m de trottoir
+  let cx = cx0, cz = cz0;
+  if (MOSQUE.centerPx) [cx, cz] = satToWorld(MOSQUE.centerPx);
+  if (MOSQUE.sidewalk != null) {   // on glisse la salle le long de -z local jusqu'à `sidewalk` m du bord de la chaussée
+    const BRT = new Set(MOSQUE.block.roads), back = [-sx, -cs], ox = cx, oz = cz;
+    const onRoad = (x, z) => data.roads.some(rd => BRT.has(rd.type) && rd.pts.some((p, i) => i > 0 &&
+      distToSeg(x, z, rd.pts[i - 1][0], -rd.pts[i - 1][1], p[0], -p[1]) < rd.w / 2));
+    for (let t = 0; t < 60; t += 0.25) if (onRoad(ox + back[0] * t, oz + back[1] * t)) {
+      const shift = t - MOSQUE.sidewalk - H.depth / 2;          // > 0 : vers la rue
+      cx = ox + back[0] * shift; cz = oz + back[1] * shift;
+      console.info(`[mosquée] rue à ${t.toFixed(1)} m derrière le centre : salle glissée de ${shift.toFixed(1)} m vers la rue`);
+      break;
+    }
+  }
+  // rue derrière la salle : distance du centre au bord de la chaussée le long de -z (trottoir = cette distance - prof./2)
+  let backEdge = null;
+  {
+    const BRT = new Set(MOSQUE.block.roads);
+    for (let t = 0; t < 60 && backEdge == null; t += 0.25) {
+      const x = cx - sx * t, z = cz - cs * t;
+      for (const rd of data.roads) if (BRT.has(rd.type)) for (let i = 1; i < rd.pts.length; i++)
+        if (distToSeg(x, z, rd.pts[i - 1][0], -rd.pts[i - 1][1], rd.pts[i][0], -rd.pts[i][1]) < rd.w / 2) { backEdge = { t, w: rd.w }; break; }
+    }
+  }
+  const f = {
+    cx, cz, yaw, backEdge,
+    toWorld: (x, z) => [cx + cs * x + sx * z, cz - sx * x + cs * z],
+    toLocal: (wx, wz) => { const dx = wx - cx, dz = wz - cz; return [dx * cs - dz * sx, dx * sx + dz * cs]; },
+    site: { x0: -H.width / 2 - G.sideMargin, x1: H.width / 2 + G.sideMargin, z0: -H.depth / 2 - 1, z1: H.depth / 2 + G.depth },
+  };
+  f.inSite = (wx, wz, m = 0) => { const [x, z] = f.toLocal(wx, wz), s = f.site; return x > s.x0 - m && x < s.x1 + m && z > s.z0 - m && z < s.z1 + m; };
+  // îlot de la mosquée : à moins de block.radius du centre, sans traverser de rue (segment centre -> point)
+  const BR = new Set(MOSQUE.block.roads), segs = [];
+  for (const rd of data.roads) if (BR.has(rd.type)) for (let i = 0; i < rd.pts.length - 1; i++)
+    segs.push([rd.pts[i][0], -rd.pts[i][1], rd.pts[i + 1][0], -rd.pts[i + 1][1]]);
+  const cross = (ax, az, bx, bz, cx2, cz2, dx, dz) => {
+    const o = (px, pz, qx, qz, rx, rz) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px);
+    return o(ax, az, bx, bz, cx2, cz2) * o(ax, az, bx, bz, dx, dz) < 0 && o(cx2, cz2, dx, dz, ax, az) * o(cx2, cz2, dx, dz, bx, bz) < 0;
+  };
+  f.inBlock = (wx, wz) => Math.hypot(wx - cx, wz - cz) <= MOSQUE.block.radius && !segs.some(q => cross(cx, cz, wx, wz, ...q));
+  return f;
+}
+
+// la mosquée remplace l'emprise OSM ; les lots générés sur la salle, le minaret et la place sont retirés
+function prepareMosqueSite(data) {
+  const f = mosqueFrame(data);
+  if (!f) { console.warn(`[mosquée] emprise ${MOSQUE.osmId} absente de city.json : mosquée non construite`); return null; }
+  const before = data.buildings.length;
+  data.buildings = data.buildings.filter(b => {
+    if (b.id === MOSQUE.osmId) return false;
+    const pts = b.pts.map(([e, n]) => [e, -n]), mx = pts.reduce((s, p) => s + p[0], 0) / pts.length, mz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    return !(f.inSite(mx, mz) || pts.some(([x, z]) => f.inSite(x, z)) || (b.src !== 'osm' && f.inBlock(mx, mz)));
+  });
+  if (data.trees) data.trees = data.trees.filter(([e, n]) => !f.inSite(e, -n, 2));
+  levelMosqueSite(data, f);
+  console.info(`[mosquée] site dégagé : ${before - data.buildings.length} bâtiment(s) retiré(s) (dont l'emprise OSM)`);
+  return f;
+}
+
+// nivelle le relief (grille Copernicus de city.json, en dm) sous le site : plat d'avant en arrière, avec la pente de la
+// rue de derrière d'est en ouest (ajustement linéaire), raccord progressif (smoothstep) au relief d'origine
+function levelMosqueSite(data, f) {
+  const T = data.terrain;
+  if (!T) return;
+  const H = MOSQUE.hall, LV = MOSQUE.level, hw = H.width / 2, hd = H.depth / 2;
+  const raw = (x, z) => {
+    const fi = clamp((x - T.e0) / T.res, 0, T.nx - 1), fj = clamp((-z - T.n0) / T.res, 0, T.nz - 1);
+    const i = Math.min(Math.floor(fi), T.nx - 2), j = Math.min(Math.floor(fj), T.nz - 2), u = fi - i, v = fj - j, k = j * T.nx + i, h = T.h;
+    return ((h[k] * (1 - u) + h[k + 1] * u) * (1 - v) + (h[k + T.nx] * (1 - u) + h[k + T.nx + 1] * u) * v) / 10;
+  };
+  // ligne de la rue derrière (axe de la chaussée) : la salle est au niveau de la rue
+  const zr = f.backEdge ? -(f.backEdge.t + f.backEdge.w / 2) : -hd - 8;
+  let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (let x = -hw - LV.margin; x <= hw + LV.margin; x += 2) {
+    const y = raw(...f.toWorld(x, zr)); n++; sx += x; sy += y; sxx += x * x; sxy += x * y;
+  }
+  const b = (n * sxy - sx * sy) / (n * sxx - sx * sx) * LV.slopeKeep, a = sy / n - b * sx / n;
+  const X0 = -hw - LV.margin, X1 = hw + LV.margin, Z1 = hd + LV.margin;
+  const Z0 = zr - (f.backEdge ? f.backEdge.w / 2 : 3.5) - LV.beyondRoad;
+  const old = T.h.slice();
+  let moved = 0;
+  for (let j = 0; j < T.nz; j++) for (let i = 0; i < T.nx; i++) {
+    const [lx, lz] = f.toLocal(T.e0 + i * T.res, -(T.n0 + j * T.res));
+    const d = Math.hypot(Math.max(X0 - lx, 0, lx - X1), Math.max(Z0 - lz, 0, lz - Z1));
+    if (d >= LV.blend) continue;
+    const t = d / LV.blend, w = 1 - t * t * (3 - 2 * t), k = j * T.nx + i;
+    const g = a + b * clamp(lx, X0, X1);
+    T.h[k] = Math.round((old[k] / 10 * (1 - w) + g * w) * 10);
+    moved = Math.max(moved, Math.abs(T.h[k] - old[k]) / 10);
+  }
+  console.info(`[mosquée] terrain nivelé : pente de la rue ${(b * 100).toFixed(1)} % (est -> ouest), jusqu'à ${moved.toFixed(1)} m déplacés`);
+}
+
+// étape 3 : socle, salle, bloc central, toits, minaret. Renvoie le mesh, les obstacles (polygones monde) et la caméra photo
+function buildMosque(f, heightAt) {
+  const M = MOSQUE, H = M.hall, Cn = M.central, R = M.roof, Mi = M.minaret;
+  const B = new MosqueBuilder(15), hw = H.width / 2, hd = H.depth / 2;
+  const hAt = (x, z) => heightAt(...f.toWorld(x, z));
+  const sample = (x0, x1, z0, z1, n = 8) => { const a = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) a.push(hAt(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * j / n)); return a; };
+  const under = sample(-hw, hw, -hd, hd), front = Array.from({ length: 17 }, (_, i) => hAt(-hw + H.width * i / 16, hd + 0.5));
+  const floorY = Math.max(...under, ...front) + M.plinth.height, baseY = Math.min(...under) - 0.5;
+  const wallTop = floorY + H.wallHeight;
+  // u des travées : angles sur un pilastre quand la longueur est un multiple de la travée, sinon fenêtre centrée
+  const bayU = (s, L) => (s - L / 2) / H.bay + (Math.round(L / H.bay) % 2 ? 0.5 : 0);
+
+  // socle en pierre (débord 0,15 m), dessus en pierre (le rebord se voit)
+  B.box([MQ_STONE, MQ_STONE, -1], 0, 0, hw + 0.15, hd + 0.15, baseY, floorY, 4);
+  // murs de la salle (M1) + toit-terrasse des ailes
+  const walls = (cx, cz, w, d, y0, y1, v0) => {
+    for (const [A, Bp, ox, oz] of MosqueBuilder.sides(cx, cz, w / 2, d / 2)) {
+      const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]);
+      B.quadWall(MQ_BAY, A, Bp, y0, y1, bayU(0, L), bayU(L, L), v0, 1, ox, oz);
+    }
+  };
+  walls(0, 0, H.width, H.depth, floorY, wallTop, 0);
+  B.box([-1, MQ_FLAT, -1], 0, 0, hw, hd, wallTop, wallTop + 0.05, 8);
+  // bandeau de tuiles vertes en haut des murs : face avant M6, dessus M5, dessous blanc
+  const eave = (w, d, y) => {
+    const p = R.eaveProjection, bh = R.eaveBand, tile = bh * 8;   // M6 est en 8:1
+    for (const [A, Bp, ox, oz] of MosqueBuilder.sides(0, 0, w / 2 + p, d / 2 + p)) {
+      const L = Math.hypot(Bp[0] - A[0], Bp[1] - A[1]);
+      B.quadWall(MQ_EAVE, A, Bp, y, y + bh, 0, L / tile, 0, 1, ox, oz);
+    }
+    for (const [A, Bp, ox, oz] of MosqueBuilder.sides(0, 0, w / 2, d / 2)) {   // anneau : du mur au nez du bandeau
+      const A2 = [A[0] + ox * p - oz * p, A[1] + oz * p + ox * p], B2 = [Bp[0] + ox * p + oz * p, Bp[1] + oz * p - ox * p];
+      const ring = (yy, m, up) => {
+        const P = [[A[0], yy, A[1]], [Bp[0], yy, Bp[1]], [B2[0], yy, B2[1]], [A2[0], yy, A2[1]]];
+        B.face(m, P, P.map(q => [q[0] / 2, q[2] / 2]), [0, up, 0]);
+      };
+      ring(y + bh, MQ_ROOF, 1); ring(y, MQ_TRIM, -1);
+    }
+  };
+  eave(H.width, H.depth, wallTop);
+  // bloc central surélevé : rangée haute de fenêtres seulement (v de 1 - h / 8 à 1)
+  const cTop = wallTop + Cn.extraHeight;
+  walls(0, 0, Cn.width, Cn.depth, wallTop, cTop, 1 - Cn.extraHeight / H.wallHeight);
+  eave(Cn.width, Cn.depth, cTop);
+  // toit en croupe (2 trapèzes + 2 triangles), faîtage dans le sens du grand côté, tuiles dans le sens de la pente
+  const hip = (cx, cz, a, b, y0, hh) => {
+    const yt = y0 + hh, alongX = a >= b, r = Math.abs(a - b);
+    const C1 = [cx - a, y0, cz - b], C2 = [cx + a, y0, cz - b], C3 = [cx + a, y0, cz + b], C4 = [cx - a, y0, cz + b];
+    const R1 = alongX ? [cx - r, yt, cz] : [cx, yt, cz - r], R2 = alongX ? [cx + r, yt, cz] : [cx, yt, cz + r];
+    const faces = alongX
+      ? [[[C4, C3, R2, R1], C4, C3, [0, 1, 1]], [[C2, C1, R1, R2], C2, C1, [0, 1, -1]], [[C1, C4, R1], C1, C4, [-1, 1, 0]], [[C3, C2, R2], C3, C2, [1, 1, 0]]]
+      : [[[C1, C4, R2, R1], C1, C4, [-1, 1, 0]], [[C3, C2, R1, R2], C3, C2, [1, 1, 0]], [[C4, C3, R2], C4, C3, [0, 1, 1]], [[C2, C1, R1], C2, C1, [0, 1, -1]]];
+    for (const [P, A, Bq, out] of faces) B.face(MQ_ROOF, P, B.planarUV(P, A, Bq, 2), out);
+    if (r > 0) B.box(MQ_ROOF, cx, cz, alongX ? r + 0.1 : 0.12, alongX ? 0.12 : r + 0.1, yt - 0.05, yt + 0.12, 1);   // faîtage
+  };
+  const ov = R.overhang;
+  hip(0, 0, Cn.width / 2 + ov, Cn.depth / 2 + ov, cTop + R.eaveBand, R.hipHeight);
+
+  // ---- minaret : angle avant gauche, `offsetFront` en avant de la façade, posé sur le sol de la place
+  const s = Mi.side, mx = -hw + s / 2, mz = hd + Mi.offsetFront - s / 2;
+  const mg = Math.min(...sample(mx - s / 2, mx + s / 2, mz - s / 2, mz + s / 2, 2)) - 0.2;
+  const prism = (m, side, y0, y1, v0, v1) => {
+    for (const [A, Bp, ox, oz] of MosqueBuilder.sides(mx, mz, side / 2, side / 2)) B.quadWall(m, A, Bp, y0, y1, 0, 1, v0, v1, ox, oz);
+  };
+  const t0 = mg + Mi.shaftHeight, t1 = t0 + Mi.topHeight;
+  prism(MQ_SHAFT, s, mg, t0, 0, Mi.shaftHeight / (2 * s));               // M2 en 1:2 : une texture pour 2 × côté de haut
+  prism(MQ_TOP, s, t0, t1, Math.max(0, 1 - Mi.topHeight / (2 * s)), 1);   // haut de M3 à l'échelle (merlons, corniche, arcs)
+  const merlon = Math.min(Mi.topHeight, MERLON_TOP * 2 * s), core = t1 - merlon;
+  B.box(MQ_RENDER, mx, mz, s / 2 - 0.15, s / 2 - 0.15, t0, core, 1);    // âme : derrière les merlons, le ciel
+  const bp = Mi.balcony;
+  B.box(MQ_TRIM, mx, mz, s / 2 + bp.projection, s / 2 + bp.projection, t0 - bp.thickness / 2, t0 + bp.thickness / 2, 1);
+  const Ln = Mi.lantern, l0 = core, l1 = l0 + Ln.height, lcore = l1 - MERLON_LANTERN * Ln.height;
+  prism(MQ_LANTERN, Ln.side, l0, l1, 0, 1);
+  B.box(MQ_RENDER, mx, mz, Ln.side / 2 - 0.15, Ln.side / 2 - 0.15, l0, lcore, 1);
+  // chapeau pyramidal vert
+  const ph = Ln.side / 2 - 0.1, apex = [mx, lcore + Ln.capHeight, mz];
+  const pc = [[mx - ph, lcore, mz + ph], [mx + ph, lcore, mz + ph], [mx + ph, lcore, mz - ph], [mx - ph, lcore, mz - ph]];
+  for (let k = 0; k < 4; k++) {
+    const a = pc[k], b = pc[(k + 1) % 4], P = [a, b, apex];
+    B.face(MQ_ROOF, P, B.planarUV(P, a, b, 1), [(a[0] + b[0]) / 2 - mx, 0.5, (a[2] + b[2]) / 2 - mz]);
+  }
+  // jamour : tige, boules en laiton empilées, croissant
+  const J = Mi.jamour, mat4 = new THREE.Matrix4();
+  let y = apex[1] - 0.1;
+  B.geometry(MQ_BRASS, new THREE.CylinderGeometry(0.04, 0.05, J.rod + J.balls.reduce((a, d) => a + d, 0), 6),
+    mat4.makeTranslation(mx, y + (J.rod + J.balls.reduce((a, d) => a + d, 0)) / 2, mz));
+  for (const d of J.balls) { B.geometry(MQ_BRASS, new THREE.SphereGeometry(d / 2, 12, 8), mat4.makeTranslation(mx, y + d / 2, mz)); y += d; }
+  const top = y + J.rod;
+  const cres = new THREE.Matrix4().makeTranslation(mx, top + 0.18, mz).multiply(new THREE.Matrix4().makeRotationZ(-Math.PI * 0.15));
+  B.geometry(MQ_BRASS, new THREE.TorusGeometry(0.22, 0.045, 6, 16, Math.PI * 1.35), cres);
+
+  const park = buildMosquePark(B, f, heightAt);
+  // trottoirs : au sud jusqu'à la rue (bordure côté chaussée), à l'ouest jusqu'à l'arcade du parc
+  {
+    const hW = (x, z) => heightAt(...f.toWorld(x, z));
+    const wuv = (x, z) => { const [wx, wz] = f.toWorld(x, z); return [wx / 3, wz / 3]; };
+    const tile = new THREE.Color(0.93, 0.92, 0.9), kerb = new THREE.Color(0.72, 0.71, 0.68);
+    const slab = (x0, x1, z0, z1, lift, step = 1) => {
+      for (let x = x0; x < x1 - 1e-6; x += step) for (let z = z0; z < z1 - 1e-6; z += step) {
+        const xa = Math.min(x + step, x1), za = Math.min(z + step, z1);
+        const P = [[x, z], [xa, z], [xa, za], [x, za]].map(([u, v]) => [u, hW(u, v) + lift, v]);
+        B.face(MQ_PAVERS, P, P.map(q => wuv(q[0], q[2])), [0, 1, 0], tile);
+      }
+    };
+    const sd = f.backEdge ? Math.max(1, f.backEdge.t - hd - 0.1) : M.sidewalk;   // jusqu'au bord de la chaussée
+    const west = MOSQUE.park ? Math.max(...MOSQUE.park.arcade.line.map(p => f.toLocal(...satToWorld(p))[0])) - 0.3 : hw + 4;
+    slab(-hw - 4, west, -hd - sd, -hd, 0.15);                       // trottoir sud, surélevé de 15 cm
+    for (let x = -hw - 4; x < west - 1e-6; x += 1) {                // bordure face à la rue
+      const xa = Math.min(x + 1, west), z = -hd - sd;
+      const P = [[x, hW(x, z) - 0.1, z], [xa, hW(xa, z) - 0.1, z], [xa, hW(xa, z) + 0.15, z], [x, hW(x, z) + 0.15, z]];
+      B.face(MQ_TRIM, P, [[0, 0], [1, 0], [1, 0.25], [0, 0.25]], [0, 0, -1], kerb);
+    }
+    slab(hw, west, -hd, hd + 3, 0.1);                               // entre la salle et l'arcade du parc
+    console.info(`[mosquée] trottoir sud ${sd.toFixed(1)} m jusqu'à la rue`);
+  }
+
+  const mesh = new THREE.Mesh(B.build(), mosqueMaterials);
+  mesh.position.set(f.cx, 0, f.cz);
+  mesh.rotation.y = f.yaw;
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.name = 'mosque';
+
+  // obstacles (monde) : salle + socle, minaret
+  const rect = (cx, cz, w, d) => [[cx - w, cz - d], [cx + w, cz - d], [cx + w, cz + d], [cx - w, cz + d]].map(([x, z]) => f.toWorld(x, z));
+  const colliders = [rect(0, 0, hw + 0.15, hd + 0.15), rect(mx, mz, s / 2 + bp.projection, s / 2 + bp.projection),
+    ...park.colliders.map(poly => poly.map(([x, z]) => f.toWorld(x, z)))];
+  // caméra de la photo (?view=mosque)
+  const V = M.photoView, [px, pz] = f.toWorld(V.x, V.z), [lx, lz] = f.toWorld(V.lookX, V.lookZ);
+  const plazaY = floorY - M.plinth.height;   // niveau de la place (nivelée à l'étape 4)
+  const photoCam = { pos: new THREE.Vector3(px, Math.max(plazaY, heightAt(px, pz)) + V.eye, pz), look: new THREE.Vector3(lx, plazaY + V.lookY, lz), fov: V.fov };
+  // ?view=mosque-street : depuis la rue sud, à l'ouest de la salle, regard le long de la façade arrière
+  const zs = f.backEdge ? -(f.backEdge.t + f.backEdge.w / 2) : -hd - 8;
+  const [sx1, sz1] = f.toWorld(hw + 26, zs), [sx2, sz2] = f.toWorld(-hw * 0.3, -hd);
+  const streetCam = { pos: new THREE.Vector3(sx1, heightAt(sx1, sz1) + 1.7, sz1), look: new THREE.Vector3(sx2, floorY + 3, sz2), fov: 62 };
+  const height = top + 0.4 - mg;
+  console.info(`[mosquée] salle ${H.width} × ${H.depth} m, sol à +${(floorY - Math.min(...front)).toFixed(1)} m de la place, ` +
+    `minaret ${height.toFixed(1)} m (${(height / (H.wallHeight + M.plinth.height)).toFixed(1)} × la salle), ${mesh.geometry.groups.length} groupes`);
+  return { mesh, colliders, photoCam, streetCam, floorY, minaret: { x: mx, z: mz, top: top + 0.4 }, trees: park.trees };
+}
+
+// pixel de la vue satellite -> monde (x = est, z = -nord)
+function satToWorld([px, py]) {
+  const S = MOSQUE.satellite;
+  return [S.refEN[0] + (px - S.refPx[0]) / S.pxPerM, -(S.refEN[1] - (py - S.refPx[1]) / S.pxPerM)];
+}
+
+// parc ouest (relevé sur la vue satellite), construit dans le repère local de la mosquée : dallage drapé sur le
+// terrain, dalles grises, plate-bande surélevée, bande plantée, arcade festonnée. Renvoie les arbres (monde) et
+// les obstacles (local)
+function buildMosquePark(B, f, heightAt) {
+  const K = MOSQUE.park, L = p => f.toLocal(...satToWorld(p));
+  const hW = (x, z) => heightAt(...f.toWorld(x, z));
+  const wuv = (x, z, s) => { const [wx, wz] = f.toWorld(x, z); return [wx / s, wz / s]; };
+  const colliders = [];
+  // surface drapée : cellules de `step` m dont le centre est dans le polygone
+  const drape = (m, poly, lift, uvS, col = WHITE_C, step = 1) => {
+    const xs = poly.map(p => p[0]), zs = poly.map(p => p[1]);
+    for (let x = Math.floor(Math.min(...xs)); x < Math.max(...xs); x += step)
+      for (let z = Math.floor(Math.min(...zs)); z < Math.max(...zs); z += step) {
+        if (!pointInPoly(x + step / 2, z + step / 2, poly)) continue;
+        const P = [[x, z], [x + step, z], [x + step, z + step], [x, z + step]].map(([a, b]) => [a, hW(a, b) + lift, b]);
+        B.face(m, P, P.map(q => wuv(q[0], q[2], uvS)), [0, 1, 0], col);
+      }
+  };
+  // bordure / muret le long d'une polyligne (local) : dessus + deux flancs, du sol + base au sol + base + h
+  const curb = (m, pts, w, h, base = -0.05, closed = false) => {
+    const n = pts.length, segs = closed ? n : n - 1;
+    for (let i = 0; i < segs; i++) {
+      const A = pts[i], Bp = pts[(i + 1) % n], dx = Bp[0] - A[0], dz = Bp[1] - A[1], l = Math.hypot(dx, dz) || 1;
+      const ox = -dz / l * w / 2, oz = dx / l * w / 2;
+      const c = [[A[0] + ox, A[1] + oz], [Bp[0] + ox, Bp[1] + oz], [Bp[0] - ox, Bp[1] - oz], [A[0] - ox, A[1] - oz]];
+      const g = c.map(([x, z]) => hW(x, z)), y0 = g.map(v => v + base - 0.15), y1 = g.map(v => v + base + h);
+      B.face(m, c.map(([x, z], k) => [x, y1[k], z]), c.map(([x, z]) => wuv(x, z, 1)), [0, 1, 0]);
+      for (const [a, b, sg] of [[0, 1, 1], [2, 3, -1]]) {
+        const P = [[c[a][0], y0[a], c[a][1]], [c[b][0], y0[b], c[b][1]], [c[b][0], y1[b], c[b][1]], [c[a][0], y1[a], c[a][1]]];
+        B.face(m, P, [[0, 0], [l / 2, 0], [l / 2, h / 2], [0, h / 2]], [ox * sg, 0, oz * sg]);
+      }
+    }
+  };
+  // ruban (polyligne + largeur) -> polygone et ses deux bords
+  const ribbon = (pts, w) => {
+    const left = [], right = [];
+    pts.forEach((p, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+      left.push([p[0] - dz / l * w / 2, p[1] + dx / l * w / 2]); right.push([p[0] + dz / l * w / 2, p[1] - dx / l * w / 2]);
+    });
+    return { poly: [...left, ...right.slice().reverse()], left, right };
+  };
+
+  // dallage clair + dalles grises (même matériau, teinte par sommet : un seul appel de dessin)
+  const paving = K.paving.map(L);
+  drape(MQ_PAVERS, paving, 0.06, 3);
+  const G = K.grid, [gx, gz] = L(G.center), mid = new THREE.Color(0.8, 0.8, 0.82), dark = new THREE.Color(0.6, 0.6, 0.63);
+  for (let i = 0; i < G.cols; i++) for (let j = 0; j < G.rows; j++) {
+    const cx = gx + (i - (G.cols - 1) / 2) * G.pitch, cz = gz + (j - (G.rows - 1) / 2) * G.pitch, h = G.size / 2;
+    if (!pointInPoly(cx, cz, paving)) continue;
+    const inner = i >= G.dark[0] && i <= G.dark[1] && j >= G.dark[2] && j <= G.dark[3];
+    const P = [[cx - h, cz - h], [cx + h, cz - h], [cx + h, cz + h], [cx - h, cz + h]].map(([a, b]) => [a, hW(a, b) + 0.075, b]);
+    B.face(MQ_PAVERS, P, P.map(q => wuv(q[0], q[2], 3)), [0, 1, 0], inner ? dark : mid);
+  }
+  // plate-bande surélevée ouest : muret de pierre, couvertine terre cuite, gazon dessus
+  const bed = ribbon(K.bed.line.map(L), K.bed.width);
+  curb(MQ_STONE, bed.poly, 0.3, K.bed.wall, -0.05, true);
+  curb(MQ_TERRA, bed.poly, 0.38, 0.08, K.bed.wall - 0.05, true);
+  drape(MQ_LAWN, ribbon(K.bed.line.map(L), K.bed.width - 0.3).poly, K.bed.wall - 0.05, 2, WHITE_C, 0.5);
+  colliders.push(bed.poly);
+  // bande plantée (terre sèche : gazon teinté brun) bordée de terre cuite
+  const strip = ribbon(K.strip.line.map(L), K.strip.width);
+  drape(MQ_TERRA, strip.poly, 0.08, 2, new THREE.Color(0.5, 0.42, 0.34));    // terre brune (vue satellite)
+  curb(MQ_TERRA, strip.left, 0.2, 0.15); curb(MQ_TERRA, strip.right, 0.2, 0.15);
+  // arcade blanche festonnée côté place (demi-cylindres tous les 2 rayons + 0,8 m)
+  const A = K.arcade, al = A.line.map(L);
+  curb(MQ_TRIM, al, 0.5, A.height, -0.2);
+  const [a0, a1] = [al[0], al[al.length - 1]], len = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]);
+  const ux = (a1[0] - a0[0]) / len, uz = (a1[1] - a0[1]) / len;
+  let nx = -uz, nz = ux;                                         // côté place : vers le centre du dallage
+  const pc = paving.reduce((s2, q) => [s2[0] + q[0] / paving.length, s2[1] + q[1] / paving.length], [0, 0]);
+  if ((pc[0] - a0[0]) * nx + (pc[1] - a0[1]) * nz < 0) { nx = -nx; nz = -nz; }
+  const phi = Math.atan2(nx, nz), pitch = 2 * A.radius + 0.8, m4 = new THREE.Matrix4();
+  for (let t = A.radius + 0.4; t < len - A.radius; t += pitch) {
+    const x = a0[0] + ux * t, z = a0[1] + uz * t, y = hW(x, z) - 0.2;
+    B.geometry(MQ_TRIM, new THREE.CylinderGeometry(A.radius, A.radius, A.height + 0.2, 10, 1, false, phi - Math.PI / 2, Math.PI),
+      m4.makeTranslation(x, y + (A.height + 0.2) / 2, z));
+  }
+  colliders.push(ribbon(al, 0.5 + 2 * A.radius).poly);
+  // arbres : positions de la vue satellite (monde), taille 0,6–0,8, vert plus clair
+  const [s0, s1] = K.treeScale;
+  const trees = K.trees.map((p, k) => { const [wx, wz] = satToWorld(p); return [wx, wz, s0 + (s1 - s0) * ((k * 37) % 10) / 9, true]; });
+  return { trees, colliders };
+}
+
 function buildCityFromData(data, scene) {
+  const mosqueF = prepareMosqueSite(data);   // retire l'emprise OSM et les lots générés du site, avant tout le reste
   const [halfE, halfN] = data.meta.half;
   const bounds = { minX: -halfE, maxX: halfE, minZ: -halfN, maxZ: halfN, halfE, halfN };
   const W = (e, n) => [e, -n]; // est/nord -> monde x/z
@@ -654,6 +1178,20 @@ function buildCityFromData(data, scene) {
   }
   if (bFail) console.warn(`[bâtiments] ${bFail} bâtiment(s) non dessiné(s) mais bloquants (murs invisibles)`);
 
+  // ---- grande mosquée (MOSQUE_AITBAHA.md) : son propre mesh, ses obstacles
+  let mosque = null;
+  if (mosqueF) {
+    try {
+      mosque = buildMosque(mosqueF, heightAt);
+      scene.add(mosque.mesh);
+      for (const poly of mosque.colliders) {
+        const xs = poly.map(p => p[0]), zs = poly.map(p => p[1]);
+        const c = { poly, minX: Math.min(...xs), minZ: Math.min(...zs), maxX: Math.max(...xs), maxZ: Math.max(...zs) };
+        colliders.insert(c, c.minX, c.minZ, c.maxX, c.maxZ);
+      }
+    } catch (e) { console.error('[mosquée] construction impossible', e); mosque = null; }
+  }
+
   function addBuilding(b, poly) {
     const rnd = mulberry32(hashStr(String(b.id)));
     const n = poly.length;
@@ -767,22 +1305,76 @@ function buildCityFromData(data, scene) {
     scene.add(wm);
   }
 
-  // ---- arbres : un seul InstancedMesh (tronc + cône, ~6 m à l'échelle 1)
-  if (data.trees && data.trees.length) {
-    const paint = (g, hex) => { const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
-    const trunk = paint(new THREE.CylinderGeometry(0.22, 0.3, 2, 6).translate(0, 1, 0), 0x6b4a2f);
-    const crown = paint(new THREE.ConeGeometry(1.8, 4.4, 7).translate(0, 3.8, 0), 0x5f7f3a);
-    const treeGeo = mergeGeometries([trunk, crown]);
-    const trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshLambertMaterial({ vertexColors: true }), data.trees.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
-    data.trees.forEach(([e, n, s], k) => {
-      const [x, z] = W(e, n);
-      q.setFromAxisAngle(up, (hashStr(k + ':' + e) % 628) / 100);
-      m.compose(new THREE.Vector3(x, heightAt(x, z) - 0.2, z), q, new THREE.Vector3(s, s * (0.85 + (k % 7) * 0.05), s));
-      trees.setMatrixAt(k, m);
+  // ---- arbres (dessinés plus bas, après les bâtiments et l'eau : on a besoin des obstacles pour les placer)
+  function addTrees() {
+    // arbre low-poly type arganier / olivier : tronc court + couronne large faite de 3 boules aplaties (~160 triangles)
+    const paint = (g, hex) => { g = g.index ? g.toNonIndexed() : g; const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g; };
+    const blob = (r, x, y, z, sy, hex, d = 0) => paint(new THREE.IcosahedronGeometry(r, d).scale(1, sy, 1).translate(x, y, z), hex);
+    const treeGeo = mergeGeometries([
+      paint(new THREE.CylinderGeometry(0.16, 0.28, 2.0, 6).translate(0, 1.0, 0), 0x6b4a2f),
+      blob(1.55, 0, 2.55, 0, 0.62, 0x5f7f3a, 1),
+      blob(1.05, 0.95, 2.35, 0.35, 0.7, 0x56763a),
+      blob(1.0, -0.7, 2.75, -0.6, 0.7, 0x67853f),
+    ]);
+
+    // positions : arbres OpenStreetMap + semis sur une grille de 9 m (point tiré au hasard dans chaque case),
+    // densité selon le sol, jamais sur une route, un trottoir, un carrefour, dans l'eau ou à moins de 3 m d'un mur
+    const rnd = mulberry32(hashStr('arbres-ait-baha'));
+    const DENSITY = [0.2, 0.3, 0.4, 0.8, 0.2, 0, 0];   // aride, bâti (cours, terrains vagues), champs, verger, cimetière, sport, eau
+    const pos = data.trees ? data.trees.map(([e, n, s]) => { const [x, z] = W(e, n); return [x, z, s]; }) : [];
+    if (mosque) pos.push(...mosque.trees);   // arbres du parc de la mosquée (vue satellite), vert plus clair
+    // aucun arbre sur la chaussée ni sur un carrefour : un arbre OSM / du parc trop près est poussé hors de la route
+    // (perpendiculairement, jusqu'à 4 m), sinon retiré
+    const CLEAR = 1.5;
+    const onJunction = (x, z) => junctions.some(j => Math.hypot(j.x - x, j.z - z) < j.r + CLEAR);
+    let pushed = 0, dropped = 0;
+    for (let k = pos.length - 1; k >= 0; k--) {
+      let [x, z] = pos[k];
+      for (let it = 0; it < 4; it++) {
+        const nr = nearestRoad(x, z, 12);
+        if (!nr || nr.edgeDist >= CLEAR) break;
+        const s = nr.seg, dx = s.bx - s.ax, dz = s.bz - s.az, l2 = dx * dx + dz * dz || 1;
+        const t = clamp(((x - s.ax) * dx + (z - s.az) * dz) / l2, 0, 1), px = s.ax + dx * t, pz = s.az + dz * t;
+        let ux = x - px, uz = z - pz, ul = Math.hypot(ux, uz);
+        if (ul < 1e-3) { ux = -dz; uz = dx; ul = Math.sqrt(l2); }    // pile sur l'axe : on sort d'un côté
+        const step = CLEAR - nr.edgeDist + 0.1;
+        x += ux / ul * step; z += uz / ul * step;
+      }
+      const nr = nearestRoad(x, z, 12), moved = Math.hypot(x - pos[k][0], z - pos[k][1]);
+      if ((nr && nr.edgeDist < CLEAR) || onJunction(x, z) || moved > 4) { pos.splice(k, 1); dropped++; }
+      else if (moved > 0) { pos[k][0] = x; pos[k][1] = z; pushed++; }
+    }
+    if (pushed || dropped) console.info(`[arbres] hors des routes : ${pushed} déplacé(s), ${dropped} retiré(s)`);
+    const free = (x, z) => {
+      if (nearCollider(x, z, 3)) return false;
+      const nr = nearestRoad(x, z, 12);
+      if (nr && nr.edgeDist < 3) return false;
+      return !junctions.some(j => Math.abs(j.x - x) < j.r + 3 && Math.abs(j.z - z) < j.r + 3);
+    };
+    const CELL = 9, m = 20;
+    for (let z = -halfN + m; z < halfN - m; z += CELL) for (let x = -halfE + m; x < halfE - m; x += CELL) {
+      const px = x + rnd() * CELL, pz = z + rnd() * CELL, r = rnd(), s = 0.75 + rnd() * 0.7;
+      if (r >= DENSITY[classAt(px, pz)] || !free(px, pz) || (mosqueF && (mosqueF.inSite(px, pz, 2) || mosqueF.inBlock(px, pz)))) continue;
+      pos.push([px, pz, s]);
+    }
+
+    const trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), pos.length);
+    const mat = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), col = new THREE.Color();
+    pos.forEach(([x, z, s, light], k) => {
+      const h = hashStr(k + ':' + Math.round(x * 10));
+      q.setFromAxisAngle(up, (h % 628) / 100);
+      mat.compose(new THREE.Vector3(x, heightAt(x, z) - 0.15, z), q, new THREE.Vector3(s, s * (0.85 + (h % 7) * 0.05), s));
+      trees.setMatrixAt(k, mat);
+      // teinte par arbre : verts plus ou moins secs (le tronc varie un peu aussi, c'est discret)
+      const v = 0.8 + ((h >> 3) % 9) * 0.035;
+      col.setRGB(v * (0.92 + ((h >> 6) % 5) * 0.03), v, v * (0.88 + ((h >> 9) % 5) * 0.04));
+      if (light) col.setRGB(1.05, 1.2, 0.85);   // jeunes arbres du parc : feuillage plus clair
+      trees.setColorAt(k, col);
     });
     trees.castShadow = true; trees.receiveShadow = true;
+    trees.name = 'trees';
     scene.add(trees);
+    console.info(`[arbres] ${pos.length} arbres (${data.trees ? data.trees.length : 0} OSM)`);
   }
 
   // test "le rectangle du taxi touche-t-il un bâtiment (ou l'eau) ?"
@@ -867,7 +1459,7 @@ function buildCityFromData(data, scene) {
     }
     BB.roof(T_ROOF, c, y1, WHITE);
   };
-  for (const p of (data.pois || []).filter(q => q.kind === 'place_of_worship')) {
+  for (const p of (data.pois || []).filter(q => q.kind === 'place_of_worship' && !(mosque && q.id === MOSQUE.poiId))) {
     let [x, z] = W(...p.pos);
     // la mosquée est-elle un bâtiment connu ? -> minaret dans l'angle le plus éloigné de la rue
     const host = [...colliders.query(x, z, 2)].find(c => !c.water && pointInPoly(x, z, c.poly));
@@ -925,6 +1517,8 @@ function buildCityFromData(data, scene) {
     }
   }
 
+  addTrees();
+
   // ---- les 6 meshes de route, dessinés après le terrain, sans écriture de profondeur (fondu propre)
   ['R1', 'R2', 'R3', 'R4', 'R5', 'R6'].forEach((name, k) => {
     const g = RB.build(k);
@@ -941,7 +1535,7 @@ function buildCityFromData(data, scene) {
   bmesh.castShadow = bmesh.receiveShadow = true;
   scene.add(bmesh);
 
-  return { heightAt, groundY, hitsCollider, nearestRoad, nearCollider, sidewalkAt, spawnPoints, destinations, bounds, graph };
+  return { heightAt, groundY, hitsCollider, nearestRoad, nearCollider, sidewalkAt, spawnPoints, destinations, bounds, graph, mosque };
 }
 
 /* ---- plus court chemin sur le réseau routier (Dijkstra, tas binaire) ---- */
@@ -1053,6 +1647,7 @@ scene.add(taxi.root);
 
 const keys = {};
 addEventListener('keydown', e => {
+  if (e.target instanceof HTMLInputElement) return;        // saisie du nom : les touches ne pilotent pas le taxi
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.code === 'Escape' && !e.repeat) togglePause();
   keys[e.code] = true;
@@ -1075,6 +1670,10 @@ function updateTaxi(dt) {
   taxi.shake = feel.shake;
   const vmax = taxi.onRoad ? CFG.MAX_SPEED * feel.speed : CFG.OFFROAD_SPEED;
 
+  // plafond de vitesse : hors route, le sable ramène vite à 20 km/h, et on ne peut plus repasser au-dessus
+  const vcap = taxi.onRoad ? CFG.MAX_SPEED
+    : Math.max(vmax, taxi.speed - Math.max((taxi.speed - vmax) * 3, 2) * dt);
+
   let acc = 0;
   if (up) acc += CFG.ACCEL;
   if (down) acc -= taxi.speed > 0.5 ? CFG.BRAKE : CFG.ACCEL * 0.7;
@@ -1090,7 +1689,7 @@ function updateTaxi(dt) {
   const hL = gy(taxi.pos.x + lx * 1.5, taxi.pos.z + lz * 1.5), hR = gy(taxi.pos.x - lx * 1.5, taxi.pos.z - lz * 1.5);
   const sinSlope = clamp((hF - hB) / 3, -0.6, 0.6);
   taxi.speed -= CFG.GRAVITY_FACTOR * sinSlope * dt;
-  taxi.speed = clamp(taxi.speed, -CFG.MAX_REV, CFG.MAX_SPEED);
+  taxi.speed = clamp(taxi.speed, -CFG.MAX_REV, vcap);
   if (!up && !down && Math.abs(taxi.speed) < 0.15) taxi.speed = 0;
 
   const steerIn = (left ? 1 : 0) - (right ? 1 : 0);
@@ -1146,20 +1745,23 @@ function makeMarker(color) {
   scene.add(g);
   return g;
 }
-const pickupMarker = makeMarker(0x3ddc84);
+const pickupMarkers = Array.from({ length: CFG.REQ_MAX }, () => makeMarker(0x3ddc84));   // une zone verte par demande
 const destMarker = makeMarker(0xffcc1f);
 
-const client = new THREE.Group();
-{
+// client de repli (capsule), seulement si les piétons n'ont pas pu se charger
+function makeCapsule() {
+  const g = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.8, 4, 10), new THREE.MeshLambertMaterial({ color: 0xe05a7a }));
   body.position.y = 0.78; body.castShadow = true;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), new THREE.MeshLambertMaterial({ color: 0xc99a70 }));
   head.position.y = 1.6; head.castShadow = true;
-  client.add(body, head);
-  client.userData.body = body;
-  client.visible = false;
-  scene.add(client);
+  g.add(body, head);
+  g.userData.body = body;
+  g.visible = false;
+  scene.add(g);
+  return g;
 }
+const capsules = Array.from({ length: CFG.REQ_MAX }, makeCapsule);
 
 const arrowShape = new THREE.Shape();
 arrowShape.moveTo(0, 1.3); arrowShape.lineTo(0.9, 0.1); arrowShape.lineTo(0.35, 0.1); arrowShape.lineTo(0.35, -1.0);
@@ -1173,23 +1775,26 @@ scene.add(arrow);
 const game = {
   state: 'loading', // loading | title | play | paused | dying | over
   money: 0, rides: 0,
-  phase: 'pickup',
-  ride: null,
+  phase: 'free',    // free : balade, des clients font signe | dropoff : client à bord, chrono lancé
+  requests: [],     // clients qui attendent (une zone verte chacun)
+  reqT: 0,          // s avant la prochaine demande
+  ride: null,       // course en cours (client à bord)
   timeLeft: 0, timeAllot: 0,
   hold: 0, dying: 0, shake: 0, reason: '', overAt: 0,
 };
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const rand = ([a, b]) => a + Math.random() * (b - a);
 
-// Le chrono de chaque course = distance réelle par les rues / vitesse de référence, plafonné à 60 s
-function planRide() {
+// une demande : un point de prise en charge à 60–320 m du taxi par les rues, loin des autres demandes, et une
+// destination atteignable dans le chrono (distance réelle par les rues / vitesse de référence, 60 s max)
+function planRequest() {
   const G = city.graph, spots = city.spawnPoints;
   const vRef = 7.5 + Math.min(game.rides * 0.3, 4.5);        // le chrono se resserre course après course
   const minTrip = Math.min(120 + game.rides * 20, 400);      // destinations de plus en plus lointaines (vol d'oiseau)
   const estimate = d => d / vRef + 4;
 
-  // nœuds du graphe proches du taxi
   const src = [];
   for (let v = 0; v < G.x.length; v++) {
     const d = Math.hypot(G.x[v] - taxi.pos.x, G.z[v] - taxi.pos.z);
@@ -1198,114 +1803,181 @@ function planRide() {
   if (!src.length) { let bv = 0, bd = Infinity; for (let v = 0; v < G.x.length; v++) { const d = Math.hypot(G.x[v] - taxi.pos.x, G.z[v] - taxi.pos.z); if (d < bd) { bd = d; bv = v; } } src.push([bv, bd]); }
   const dT = dijkstra(G, src);
 
-  let pickups = shuffle(spots.filter(s => { const d = spotDist(dT, s); return d >= 40 && d <= 220; }));
-  if (!pickups.length) pickups = spots.filter(s => isFinite(spotDist(dT, s)) && spotDist(dT, s) >= 15).sort((a, b) => spotDist(dT, a) - spotDist(dT, b)).slice(0, 10);
-
-  // une course sur deux va vers un vrai lieu d'Aït Baha (pharmacie, café, terminus…)
-  const wantPlace = city.destinations.length > 0 && Math.random() < 0.5;
-  if (wantPlace) { // clients aussi à portée immédiate (>= 20 m) : sinon les lieux du centre sont souvent hors délai
-    const near = spots.filter(s => { const d = spotDist(dT, s); return d >= 20 && d < 40; });
-    pickups = pickups.concat(near);
-  }
-  let fallback = null;
-  // pour un lieu réel : on essaie d'abord les clients les plus proches, il reste plus de temps pour le trajet
-  if (wantPlace) pickups = pickups.slice().sort((x, y) => spotDist(dT, x) - spotDist(dT, y));
-  for (const a of pickups.slice(0, wantPlace ? 40 : 12)) {
-    const d1 = spotDist(dT, a);
+  const taken = game.requests.map(r => r.a.zone);
+  const cands = shuffle(spots.filter(s => {
+    const d = spotDist(dT, s);
+    return d >= 60 && d <= 320 && flat(s.zone, taxi.pos) >= 50 && taken.every(z => flat(s.zone, z) >= 50);
+  }));
+  const wantPlace = city.destinations.length > 0 && Math.random() < 0.5;   // une course sur deux vers un vrai lieu
+  for (const a of cands.slice(0, 12)) {
     const dA = dijkstra(G, a.links);
-    const ok = b => b !== a && isFinite(spotDist(dA, b)) && flat(a.zone, b.zone) >= 60 && estimate(d1 + spotDist(dA, b)) <= CFG.RIDE_MAX;
-    const mk = (b, place = null) => ({ a, b, place, toA: d1, straight: flat(a.zone, b.zone), path: d1 + spotDist(dA, b), time: Math.round(clamp(estimate(d1 + spotDist(dA, b)), CFG.RIDE_MIN, CFG.RIDE_MAX)) });
+    const ok = b => b !== a && isFinite(spotDist(dA, b)) && flat(a.zone, b.zone) >= 60 && estimate(spotDist(dA, b)) <= CFG.RIDE_MAX;
+    const mk = (b, place = null) => {
+      const dist = spotDist(dA, b);
+      return { a, b, place, toA: spotDist(dT, a), dist, straight: flat(a.zone, b.zone), time: Math.round(clamp(estimate(dist), CFG.RIDE_MIN, CFG.RIDE_MAX)) };
+    };
     if (wantPlace) {
       const places = shuffle(city.destinations.filter(d => ok(d.spot)));
       if (places.length) return mk(places[0].spot, places[0]);
     }
     const dests = shuffle(spots.filter(ok));
-    const good = dests.find(b => flat(a.zone, b.zone) >= minTrip);
-    const pick = good || (fallback ? null : dests.sort((x, y) => flat(a.zone, y.zone) - flat(a.zone, x.zone))[0]);
-    if (good) return mk(good);
-    if (pick) fallback = mk(pick);
+    const pick = dests.find(b => flat(a.zone, b.zone) >= minTrip) || dests.sort((x, y) => flat(a.zone, y.zone) - flat(a.zone, x.zone))[0];
+    if (pick) return mk(pick);
   }
-  if (fallback) return fallback;
-  const a = pickups[0] || spots[0], b = spots.find(s => flat(s.zone, a.zone) > 60) || spots[1];
-  return { a, b, straight: flat(a.zone, b.zone), path: 0, time: CFG.RIDE_MAX };
+  return null;
 }
 
-function newRide() {
-  const r = planRide();
-  game.ride = r;
-  game.phase = 'pickup';
-  game.timeAllot = game.timeLeft = r.time;
-  game.hold = 0;
-  // le client est un des piétons (§5) ; la capsule ne sert plus que si les piétons n'ont pas pu se charger
+function addRequest() {
+  const k = [...Array(CFG.REQ_MAX).keys()].find(i => !game.requests.some(r => r.k === i));
+  if (k === undefined) return;
+  const r = planRequest();
+  if (!r) return;
+  r.k = k; r.ttl = CFG.REQ_TTL; r.d = flat(r.a.zone, taxi.pos);
+  // le client est un des piétons (§5) ; la capsule ne sert que si les piétons n'ont pas pu se charger
   r.client = peds.list.length ? peds.assignClient(r.a, r.toA) : null;
-  client.position.set(r.a.client.x, city.heightAt(r.a.client.x, r.a.client.z), r.a.client.z);
-  client.userData.body.material.color.setHSL(Math.random(), 0.6, 0.55);
-  client.visible = !r.client;
-  pickupMarker.position.set(r.a.zone.x, city.heightAt(r.a.zone.x, r.a.zone.z), r.a.zone.z); pickupMarker.visible = true;
-  destMarker.visible = false;
-  arrow.material.color.set(0x3ddc84); arrow.material.emissive.set(0x114422);
-  minimap.setTarget(r.a, 'pickup');
+  const cap = capsules[k], c = r.a.client;
+  cap.position.set(c.x, city.heightAt(c.x, c.z), c.z);
+  cap.userData.body.material.color.setHSL(Math.random(), 0.6, 0.55);
+  cap.visible = !r.client;
+  pickupMarkers[k].position.set(r.a.zone.x, city.heightAt(r.a.zone.x, r.a.zone.z), r.a.zone.z);
+  pickupMarkers[k].visible = true;
+  game.requests.push(r);
 }
 
-function onBoard() {
+// le client renonce (ou un autre taxi l'a pris) : il redevient un simple passant
+function dropRequest(r) {
+  pickupMarkers[r.k].visible = false;
+  capsules[r.k].visible = false;
+  if (r.client) peds.dismiss(r.client);
+  game.requests.splice(game.requests.indexOf(r), 1);
+}
+
+function clearRequests() {
+  for (const r of game.requests.slice()) dropRequest(r);
+}
+
+function onBoard(r) {
+  game.requests.splice(game.requests.indexOf(r), 1);
+  pickupMarkers[r.k].visible = false;
+  capsules[r.k].visible = false;
+  clearRequests();                           // les autres clients prendront un autre taxi
+  game.ride = r;
   game.phase = 'dropoff';
   game.hold = 0;
-  client.visible = false;
-  if (game.ride.client) peds.board(game.ride.client);
-  pickupMarker.visible = false;
-  const z = game.ride.b.zone;
+  game.timeAllot = game.timeLeft = r.time;   // le chrono démarre maintenant
+  if (r.client) peds.board(r.client);
+  const z = r.b.zone;
   destMarker.position.set(z.x, city.heightAt(z.x, z.z), z.z); destMarker.visible = true;
   arrow.material.color.set(0xffcc1f); arrow.material.emissive.set(0x443300);
-  minimap.setTarget(game.ride.b, 'dropoff');
+  minimap.setTarget(r.b, 'dropoff');
+  minimap.others = [];
+  document.body.classList.add('onride');
   flash('#3ddc84', 0.25);
 }
 
-function onDropoff() {
-  const fare = Math.round(10 + game.ride.straight * 0.08);
-  const fast = game.timeLeft / game.timeAllot >= CFG.FAST_BONUS_RATIO;
-  const bonus = fast ? Math.round(fare * 0.5) : 0;
-  game.money += fare + bonus;
-  game.rides++;
-  const where = game.ride.place ? `Arrivé : ${esc(game.ride.place.name)}` : '';
-  floatText(`+${fare + bonus} $`, [where, fast ? `Rapide ! +${bonus} $ de pourboire` : ''].filter(Boolean).join('<br>'));
-  flash('#3ddc84', 0.35);
-  if (game.ride.client) peds.release(game.ride.client, game.ride.place);   // avant newRide : il n'est plus libre
-  newRide();
+// prix de la course : 6 à 25 Dhs selon la distance par les rues entre le client et sa destination
+function rideFare(r) {
+  const d = isFinite(r.dist) ? r.dist : r.straight * 1.3;
+  const t = clamp((d - CFG.FARE_D0) / (CFG.FARE_D1 - CFG.FARE_D0), 0, 1);
+  return Math.round(CFG.FARE_MIN + t * (CFG.FARE_MAX - CFG.FARE_MIN));
 }
 
-function updateRide(dt) {
-  game.timeLeft -= dt;
-  if (game.timeLeft <= 0) { game.timeLeft = 0; gameOver('time'); return; }
+function onDropoff() {
+  const r = game.ride;
+  const fare = rideFare(r);
+  const fast = game.timeLeft / game.timeAllot >= CFG.FAST_BONUS_RATIO;
+  const bonus = fast ? Math.max(1, Math.round(fare * 0.2)) : 0;     // pourboire : ~20 % du prix
+  earn(fare + bonus, 1);
+  game.rides++;
+  const where = r.place ? `Arrivé : ${esc(r.place.name)}` : '';
+  floatText(`+${fare + bonus} Dhs`, [where, fast ? `Rapide ! +${bonus} Dhs de pourboire` : ''].filter(Boolean).join('<br>'));
+  flash('#3ddc84', 0.35);
+  if (r.client) peds.release(r.client, r.place);
+  goFree();
+}
 
-  const target = game.phase === 'pickup' ? game.ride.a.zone : game.ride.b.zone;
-  const dist = Math.hypot(target.x - taxi.pos.x, target.z - taxi.pos.z);
-  const inZone = dist < CFG.ZONE_R;
-  const stopped = Math.abs(taxi.speed) < CFG.STOP_SPEED;
-  const need = game.phase === 'pickup' ? CFG.BOARD_TIME : CFG.DROP_TIME;
+// taxi libre : plus de chrono, les demandes reviennent au fil de la balade
+function goFree() {
+  game.ride = null;
+  game.phase = 'free';
+  game.hold = 0;
+  game.reqT = CFG.REQ_FIRST;
+  destMarker.visible = false;
+  arrow.visible = false;
+  arrow.material.color.set(0x3ddc84); arrow.material.emissive.set(0x114422);
+  minimap.clearTarget();
+  document.body.classList.remove('onride');
+}
 
-  // le piéton-client doit être arrivé au bord du trottoir avant de monter (s'il marche encore, il se presse)
-  const cl = game.ride.client, name = cl ? esc(cl.name) : 'Le client';
-  const ready = game.phase !== 'pickup' || !cl || cl.role === 'waiting';
-  if (cl && game.phase === 'pickup' && inZone && stopped && !ready) cl.hurry = true;
-  if (inZone && stopped && ready) game.hold += dt; else game.hold = 0;
-  ui.hint.style.visibility = inZone ? 'visible' : 'hidden';
-  ui.hintText.textContent = !stopped ? 'Arrête-toi dans la zone !' : !ready ? `${name} arrive…`
-    : (game.phase === 'pickup' ? `${name} monte…` : `${name} descend…`);
-  ui.hintFill.style.width = `${Math.min(1, game.hold / need) * 100}%`;
-  if (game.hold >= need) { game.phase === 'pickup' ? onBoard() : onDropoff(); return; }
-
+function pointArrow(target) {
   arrow.visible = true;
   arrow.position.set(taxi.pos.x, taxi.root.position.y + 3.3 + Math.sin(performance.now() / 200) * 0.15, taxi.pos.z);
   arrow.rotation.y = Math.atan2(target.x - taxi.pos.x, target.z - taxi.pos.z);
+}
 
-  const place = game.ride.place;
-  ui.status.innerHTML = game.phase === 'pickup'
-    ? `Va chercher ${cl ? name : 'le client'}<small>${Math.round(dist)} m · zone verte${place ? ` · va à : ${esc(place.name)}` : ''}</small>`
-    : cl
-      ? `Client : ${name} → ${place ? esc(place.name) : `${Math.round(game.ride.straight)} m`}<small>Destination à ${Math.round(dist)} m · zone jaune</small>`
-      : place
-        ? `Destination : ${esc(place.name)}<small>${Math.round(dist)} m · zone jaune</small>`
-        : `Course : ${Math.round(game.ride.straight)} m<small>Destination à ${Math.round(dist)} m · zone jaune</small>`;
+// zone : arrêté dedans pendant `need` s (et le client prêt) -> action
+function holdZone(dist, ready, need, dt, labels) {
+  const inZone = dist < CFG.ZONE_R, stopped = Math.abs(taxi.speed) < CFG.STOP_SPEED;
+  if (inZone && stopped && ready) game.hold += dt; else game.hold = 0;
+  ui.hint.style.visibility = inZone ? 'visible' : 'hidden';
+  ui.hintText.textContent = !stopped ? 'Arrête-toi dans la zone !' : !ready ? labels.wait : labels.go;
+  ui.hintFill.style.width = `${Math.min(1, game.hold / need) * 100}%`;
+  return { inZone, stopped, done: game.hold >= need };
+}
+
+function updateRide(dt) {
+  if (game.phase === 'dropoff') { updateDropoff(dt); return; }
+
+  // nouvelles demandes au fil de la balade
+  if ((game.reqT -= dt) <= 0) {
+    if (game.requests.length < CFG.REQ_MAX) addRequest();
+    game.reqT = rand(CFG.REQ_EVERY);
+  }
+  for (const r of game.requests.slice()) {
+    r.ttl -= dt;
+    r.d = flat(r.a.zone, taxi.pos);
+    if ((r.ttl <= 0 && r.d > 60) || r.d > CFG.REQ_FAR) dropRequest(r);
+  }
+
+  let near = null;
+  for (const r of game.requests) if (!near || r.d < near.d) near = r;
+  if (!near) {
+    ui.hint.style.visibility = 'hidden';
+    game.hold = 0;
+    arrow.visible = false;
+    if (minimap.target) minimap.clearTarget();
+    ui.status.innerHTML = 'Taxi libre<small>Balade-toi : des clients vont te faire signe</small>';
+    return;
+  }
+
+  // le piéton-client doit être arrivé au bord du trottoir avant de monter (s'il marche encore, il se presse)
+  const cl = near.client, name = cl ? esc(cl.name) : 'Le client';
+  const ready = !cl || cl.role === 'waiting';
+  const z = holdZone(near.d, ready, CFG.BOARD_TIME, dt, { wait: `${name} arrive…`, go: `${name} monte…` });
+  if (cl && z.inZone && z.stopped && !ready) cl.hurry = true;
+  if (z.done) { onBoard(near); return; }
+
+  pointArrow(near.a.zone);
+  if (minimap.spot !== near.a) minimap.setTarget(near.a, 'pickup');
+  minimap.others = game.requests.filter(r => r !== near).map(r => r.a.zone);
+  const n = game.requests.length, place = near.place;
+  ui.status.innerHTML = `${n === 1 ? 'Un client te fait' : `${n} clients te font`} signe`
+    + `<small>${cl ? name : 'Client'} à ${Math.round(near.d)} m · zone verte${place ? ` · va à : ${esc(place.name)}` : ''}</small>`;
+}
+
+function updateDropoff(dt) {
+  game.timeLeft -= dt;
+  if (game.timeLeft <= 0) { game.timeLeft = 0; gameOver('time'); return; }
+  const r = game.ride, target = r.b.zone, dist = flat(target, taxi.pos);
+  const cl = r.client, name = cl ? esc(cl.name) : 'Le client';
+  if (holdZone(dist, true, CFG.DROP_TIME, dt, { wait: '', go: `${name} descend…` }).done) { onDropoff(); return; }
+  pointArrow(target);
+  const place = r.place;
+  ui.status.innerHTML = cl
+    ? `Client : ${name} → ${place ? esc(place.name) : `${Math.round(r.straight)} m`}<small>Destination à ${Math.round(dist)} m · zone jaune</small>`
+    : place
+      ? `Destination : ${esc(place.name)}<small>${Math.round(dist)} m · zone jaune</small>`
+      : `Course : ${Math.round(r.straight)} m<small>Destination à ${Math.round(dist)} m · zone jaune</small>`;
 }
 
 /* ============================================================
@@ -1315,10 +1987,109 @@ const ui = {
   status: $('status'), timer: $('timer'), timerFill: $('timerFill'), money: $('money'), speed: $('speed'),
   hint: $('hint'), hintText: $('hintText'), hintFill: $('hintFill'), flash: $('flash'),
 };
-const BEST_KEY = 'taxiNAitBaha.best';
-function getBest() { try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; } }
-function setBest(v) { try { localStorage.setItem(BEST_KEY, String(v)); } catch {} }
-$('bestTitle').textContent = `Meilleur score : ${getBest()} $`;
+/* ============================================================
+   Portefeuille de chaque joueur : l'argent gagné s'ajoute partie après partie.
+   Gardé par le serveur du jeu (tools/serve_lan.py, .saves/players.json : le même sur tous les PC du réseau),
+   sinon dans ce navigateur. Envoyé par ajouts, un peu après chaque gain (et à la fermeture de l'onglet).
+   ============================================================ */
+const PLAYER_KEY = 'taxiNAitBaha.lastPlayer';
+const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const cleanName = s => s.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 20);
+const validName = s => /^[\p{L}\p{N}_' -]{1,20}$/u.test(s);
+const fmt = v => v.toLocaleString('fr-FR');
+const bank = {
+  name: '', money: 0, rides: 0, best: 0, games: 0, remote: false, ready: false, seq: 0, timer: 0,
+  pend: { money: 0, rides: 0, games: 0, best: 0 },
+  url() { return `api/players/${encodeURIComponent(this.name)}`; },
+  localKey() { return 'taxiNAitBaha.wallet.' + this.name.toLowerCase(); },
+  hasPend() { const p = this.pend; return p.money || p.rides || p.games || p.best; },
+  async load(raw) {
+    const name = cleanName(raw), seq = ++this.seq;
+    await this.flush();                                   // ce qui reste au joueur précédent
+    Object.assign(this, { name: validName(name) ? name : '', money: 0, rides: 0, best: 0, games: 0, ready: false });
+    renderProfile();
+    if (!this.name) return;
+    let d = null, remote = false;
+    if (location.protocol.startsWith('http')) {
+      try { const r = await fetch(this.url(), { cache: 'no-store' }); if (r.ok) { d = await r.json(); remote = true; } } catch {}
+    }
+    if (!remote) { try { d = JSON.parse(lsGet(this.localKey()) || 'null'); } catch {} }
+    if (seq !== this.seq) return;                         // un autre nom a été tapé entre-temps
+    Object.assign(this, { money: d?.money || 0, rides: d?.rides || 0, best: d?.best || 0, games: d?.games || 0, remote, ready: true });
+    lsSet(PLAYER_KEY, this.name);
+    renderProfile();
+    loadBoard();
+  },
+  add(money, rides = 0, games = 0) {
+    if (!this.name) return;
+    this.money += money; this.rides += rides; this.games += games;
+    const p = this.pend; p.money += money; p.rides += rides; p.games += games;
+    this.later(800);
+  },
+  record(v) { if (v > this.best) { this.best = v; this.pend.best = v; this.later(800); return true; } return false; },
+  later(ms) { clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), ms); },
+  async flush() {
+    clearTimeout(this.timer);
+    if (!this.name || !this.hasPend()) return;
+    const p = this.pend, name = this.name;
+    this.pend = { money: 0, rides: 0, games: 0, best: 0 };
+    if (!this.remote) { lsSet(this.localKey(), JSON.stringify({ money: this.money, rides: this.rides, best: this.best, games: this.games })); return; }
+    try {
+      const r = await fetch(`api/players/${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      if (name === this.name) {   // total du serveur (autres onglets compris) + ce qui a été gagné pendant l'envoi
+        this.money = d.money + this.pend.money; this.rides = d.rides + this.pend.rides;
+        this.games = d.games + this.pend.games; this.best = Math.max(d.best, this.best);
+      }
+    } catch {
+      if (name !== this.name) return;
+      const q = this.pend; q.money += p.money; q.rides += p.rides; q.games += p.games; q.best = Math.max(q.best, p.best);
+      this.later(3000);                                    // serveur injoignable : on réessaie
+    }
+  },
+  beacon() {                                               // fermeture de l'onglet
+    if (!this.name || !this.hasPend()) return;
+    if (this.remote && navigator.sendBeacon) navigator.sendBeacon(this.url(), new Blob([JSON.stringify(this.pend)], { type: 'application/json' }));
+    else lsSet(this.localKey(), JSON.stringify({ money: this.money, rides: this.rides, best: this.best, games: this.games }));
+    this.pend = { money: 0, rides: 0, games: 0, best: 0 };
+  },
+};
+addEventListener('pagehide', () => bank.beacon());
+
+// argent de la partie et portefeuille : une amende se paie toujours, quitte à passer sous zéro (dette)
+function earn(delta, rides = 0) {
+  game.money += delta;
+  bank.add(delta, rides);
+}
+const signed = v => (v < 0 ? '−' : '+') + fmt(Math.abs(v));   // +12 / −5 (vrai signe moins)
+const money = v => (v < 0 ? '−' : '') + fmt(Math.abs(v));
+
+function renderProfile() {
+  const w = $('wallet');
+  if (!bank.name) { w.innerHTML = '<small>Entre ton nom pour retrouver ton argent</small>'; $('bestTitle').textContent = ''; return; }
+  if (!bank.ready) { w.innerHTML = '<small>…</small>'; return; }
+  w.innerHTML = `💰 ${money(bank.money)} Dhs<small>${bank.games ? `${bank.rides} course${bank.rides > 1 ? 's' : ''} · ${bank.games} partie${bank.games > 1 ? 's' : ''}` : 'Nouveau chauffeur : bienvenue !'}</small>`;
+  $('bestTitle').textContent = (bank.best ? `Record de partie : ${fmt(bank.best)} Dhs · ` : '')
+    + (bank.remote ? 'argent gardé par le serveur du jeu' : 'argent gardé dans ce navigateur');
+}
+
+async function loadBoard() {
+  if (!bank.remote) return;
+  try {
+    const top = await (await fetch('api/leaderboard', { cache: 'no-store' })).json();
+    if (!top.length) return;
+    $('boardList').innerHTML = top.map(p => `<li>${esc(p.name)} <span>${money(p.money)} Dhs</span></li>`).join('');
+    $('board').style.display = 'block';
+  } catch {}
+}
+
+const nameInput = $('playerName');
+nameInput.value = lsGet(PLAYER_KEY) || '';
+let nameT = 0;
+nameInput.addEventListener('input', () => { nameInput.classList.remove('need'); clearTimeout(nameT); nameT = setTimeout(() => bank.load(nameInput.value), 350); });
+bank.load(nameInput.value);
 
 function showScreen(id) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('show', s.id === id);
@@ -1339,8 +2110,8 @@ function floatText(main, sub, cls = '') {
 function updateHUD() {
   ui.timer.textContent = game.timeLeft.toFixed(1);
   ui.timer.classList.toggle('low', game.timeLeft < 10);
-  ui.timerFill.style.width = `${(game.timeLeft / game.timeAllot) * 100}%`;
-  ui.money.innerHTML = `${game.money} $<small>${game.rides} course${game.rides > 1 ? 's' : ''}</small>`;
+  ui.timerFill.style.width = `${game.timeAllot ? (game.timeLeft / game.timeAllot) * 100 : 100}%`;
+  ui.money.innerHTML = `${money(bank.money)} Dhs<small>${signed(game.money)} Dhs cette partie · ${game.rides} course${game.rides > 1 ? 's' : ''}</small>`;
   // nom de la rue (si la rue a un nom dans OSM)
   const nr = city.nearestRoad(taxi.pos.x, taxi.pos.z, 8);
   const street = taxi.onRoad && nr && nr.seg.road.name ? esc(nr.seg.road.name) : '';
@@ -1353,7 +2124,7 @@ function updateHUD() {
    ============================================================ */
 const minimap = {
   cv: $('minimap'), ctx: null, base: null, S: 2, // S : pixels de la carte de fond par mètre
-  viewR: 120, target: null, color: '#3ddc84', kind: 'pickup', dist: null, prev: null, route: [], routeT: 0,
+  viewR: 120, target: null, spot: null, others: [], color: '#3ddc84', kind: 'pickup', dist: null, prev: null, route: [], routeT: 0,
 
   // carte de fond dessinée une seule fois : sol, eau, bâtiments, routes
   init(data) {
@@ -1388,13 +2159,14 @@ const minimap = {
   // nouvelle cible : distances de toutes les intersections vers elle (une seule fois par phase)
   setTarget(spot, kind) {
     const G = city.graph;
-    this.target = spot.zone; this.kind = kind;
+    this.target = spot.zone; this.spot = spot; this.kind = kind;
     this.color = kind === 'pickup' ? '#3ddc84' : '#ffcc1f';
     this.prev = new Int32Array(G.x.length).fill(-1);
     this.dist = dijkstra(G, spot.links, this.prev);
     this.links = new Set(spot.links.map(l => l[0]));
     this.routeT = 0;
   },
+  clearTarget() { this.target = this.spot = null; this.route = []; this.others = []; this.color = '#3ddc84'; },
 
   // tracé GPS : taxi -> intersection la plus favorable -> ... -> cible
   updateRoute() {
@@ -1413,13 +2185,13 @@ const minimap = {
   },
 
   draw(dt) {
-    if (!this.base || !this.target) return;
+    if (!this.base) return;
     const cv = this.cv, dpr = Math.min(2, devicePixelRatio || 1), size = cv.clientWidth;
     if (!size) return;
     if (cv.width !== Math.round(size * dpr)) { cv.width = cv.height = Math.round(size * dpr); this.ctx = cv.getContext('2d'); }
     const g = this.ctx, R = size / 2;
     this.routeT -= dt;
-    if (this.routeT <= 0) { this.updateRoute(); this.routeT = 0.25; }
+    if (this.routeT <= 0 && this.target) { this.updateRoute(); this.routeT = 0.25; }
 
     // zoom : on voit plus loin quand on roule vite
     this.viewR += (100 + Math.abs(taxi.speed) * 5 - this.viewR) * Math.min(1, dt * 2);
@@ -1456,18 +2228,32 @@ const minimap = {
       g.beginPath(); g.arc(cx, cy, 2.8, 0, Math.PI * 2); g.fill(); g.stroke();
     }
 
+    // lieux nommés (pharmacies, cafés, souk…) : point + nom, toujours à l'endroit
+    g.font = `600 ${Math.round(size * 0.05)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'bottom';
+    for (const d of city.destinations) {
+      const [px, py] = toScreen(d.x, d.z);
+      if (Math.hypot(px - R, py - R) > R - 14) continue;
+      g.beginPath(); g.arc(px, py, 2.6, 0, Math.PI * 2); g.fillStyle = '#ffffff'; g.fill();
+      g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(d.name, px, py - 3);
+      g.fillStyle = '#f3f4f6'; g.fillText(d.name, px, py - 3);
+    }
+
     // nord
     const [nx, ny] = [sn, -cs];
     g.font = `800 ${Math.round(size * 0.07)}px system-ui,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.arc(R + nx * (R - 12), R + ny * (R - 12), size * 0.055, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#fff'; g.fillText('N', R + nx * (R - 12), R + ny * (R - 12) + 1);
 
-    // blip de la cible (collé au bord s'il est hors de vue)
-    let [bx, by] = toScreen(this.target.x, this.target.z);
-    const ox = bx - R, oy = by - R, od = Math.hypot(ox, oy), edge = R - 11;
-    const outside = od > edge;
-    if (outside) { bx = R + ox / od * edge; by = R + oy / od * edge; }
-    this.drawBlip(g, bx, by, outside ? 7 : 9);
+    // blips : les autres clients qui attendent, puis la cible (collés au bord s'ils sont hors de vue)
+    const blip = (p, r, color, kind) => {
+      let [bx, by] = toScreen(p.x, p.z);
+      const ox = bx - R, oy = by - R, od = Math.hypot(ox, oy), edge = R - 11;
+      const outside = od > edge;
+      if (outside) { bx = R + ox / od * edge; by = R + oy / od * edge; }
+      this.drawBlip(g, bx, by, outside ? r - 2 : r, color, kind);
+    };
+    for (const o of this.others) blip(o, 7, '#3ddc84', 'pickup');
+    if (this.target) blip(this.target, 9, this.color, this.kind);
     g.restore();
 
     // taxi : flèche blanche au centre
@@ -1483,13 +2269,13 @@ const minimap = {
     g.strokeStyle = this.color; g.globalAlpha = 0.6; g.lineWidth = 1.5; g.stroke(); g.globalAlpha = 1;
   },
 
-  drawBlip(g, x, y, r) {
+  drawBlip(g, x, y, r, color, kind) {
     const pulse = 1 + Math.sin(performance.now() / 180) * 0.12;
     g.beginPath(); g.arc(x, y, r * pulse, 0, Math.PI * 2);
-    g.fillStyle = this.color; g.fill();
+    g.fillStyle = color; g.fill();
     g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
     g.fillStyle = '#1b1d24'; g.strokeStyle = '#1b1d24';
-    if (this.kind === 'pickup') { // petit bonhomme : le client
+    if (kind === 'pickup') {      // petit bonhomme : le client
       g.beginPath(); g.arc(x, y - r * 0.32, r * 0.24, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.arc(x, y + r * 0.45, r * 0.42, Math.PI, 0); g.fill();
     } else {                      // drapeau : la destination
@@ -1501,6 +2287,13 @@ const minimap = {
 };
 
 function startGame() {
+  // il faut un nom de chauffeur pour garder l'argent
+  if (!bank.name || !bank.ready) {
+    showScreen('titleScreen');
+    nameInput.classList.remove('need'); void nameInput.offsetWidth; nameInput.classList.add('need');
+    nameInput.focus();
+    return;
+  }
   // départ : le point de prise en charge le plus proche du centre-ville
   const s = city.spawnPoints.reduce((best, p) => Math.hypot(p.zone.x, p.zone.z) < Math.hypot(best.zone.x, best.zone.z) ? p : best);
   taxi.pos.set(s.zone.x, 0, s.zone.z);
@@ -1508,10 +2301,16 @@ function startGame() {
   taxi.root.position.set(taxi.pos.x, city.heightAt(taxi.pos.x, taxi.pos.z), taxi.pos.z);
   taxi.root.rotation.set(0, taxi.heading, 0);
   game.money = 0; game.rides = 0; game.shake = 0;
+  bank.add(0, 0, 1);
+  radio.tune = true;                                       // la radio reprend à un moment au hasard
   scene.fog.near = 250; scene.fog.far = 1100;
   peds.spawn(taxi.pos.x, taxi.pos.z);
   traffic.spawn();
-  newRide();
+  for (const m of pickupMarkers) m.visible = false;
+  for (const c of capsules) c.visible = false;
+  game.requests = [];
+  game.timeLeft = game.timeAllot = 0;
+  goFree();
   snapCamera();
   game.state = 'play';
   document.body.classList.add('playing');
@@ -1536,20 +2335,89 @@ function showEnd() {
   game.overAt = performance.now();
   document.body.classList.remove('playing');
   arrow.visible = false;
-  const best = getBest(), isNew = game.money > best;
-  if (isNew) setBest(game.money);
+  const isNew = bank.record(game.money);
+  bank.flush();
   $('endTitle').textContent = { crash: '💥 Accident !', water: '🌊 Plouf !' }[game.reason] || '⏱ Trop tard !';
   $('endReason').textContent = game.reason === 'crash'
     ? 'Tu as percuté un bâtiment. Le taxi est bon pour la casse.'
     : game.reason === 'water' ? 'Le taxi a fini dans l\'oued. Le pont, c\'était plus haut !'
-    : (game.phase === 'pickup' ? 'Le client s\'est lassé d\'attendre et a pris un autre taxi.' : 'Le client n\'est pas arrivé à temps. Il descend sans payer.');
-  $('endMoney').textContent = `${game.money} $`;
+    : 'Le client n\'est pas arrivé à temps. Il descend sans payer.';
+  $('endMoney').textContent = `${money(game.money)} Dhs`;
   $('endRides').textContent = game.rides;
-  $('endBest').textContent = `${Math.max(best, game.money)} $`;
+  $('endWallet').textContent = `${money(bank.money)} Dhs`;
   $('newBest').style.display = isNew && game.money > 0 ? 'block' : 'none';
-  $('bestTitle').textContent = `Meilleur score : ${Math.max(best, game.money)} $`;
+  $('endSaved').textContent = `${bank.name} : ${game.money > 0 ? `+${fmt(game.money)} Dhs ajoutés à ton portefeuille` : game.money < 0 ? `${fmt(-game.money)} Dhs d'amendes retirés de ton portefeuille` : 'rien gagné cette fois'}`
+    + (bank.remote ? ' (gardé par le serveur du jeu)' : ' (gardé dans ce navigateur)');
+  renderProfile();
+  loadBoard();
   showScreen('endScreen');
 }
+
+/* ---- radio du taxi : deux stations (fichiers en boucle), R allume / éteint, T change de station ----
+   Comme une vraie radio, on tombe au milieu de l'émission : à chaque fois qu'on règle une station (début de partie,
+   T, ou R pour rallumer) elle reprend à un moment tiré au hasard. Après une pause, elle reprend où elle en était.
+   Elle ne joue que pendant la conduite (coupée en pause et hors partie).
+   Les fichiers sont à déposer dans assets/radio/ ; s'il en manque un, le HUD l'indique et le jeu continue. */
+const RADIO = {
+  VOLUME: 0.6,
+  STATIONS: [
+    { name: 'Radio 1', src: 'assets/radio/1.mp3' },
+    { name: 'Radio 2', src: 'assets/radio/2.mp3' },
+  ],
+};
+const radio = {
+  on: lsGet('taxiNAitBaha.radio.on') !== '0',            // allumée par défaut ; le choix est retenu
+  ch: clamp(parseInt(lsGet('taxiNAitBaha.radio.ch') || '0', 10) || 0, 0, RADIO.STATIONS.length - 1),
+  players: [], playing: -1, popT: 0, tune: true,   // tune : la prochaine lecture part d'un moment au hasard
+  player(i) {
+    if (!this.players[i]) {
+      const a = new Audio();
+      a.src = RADIO.STATIONS[i].src; a.loop = true; a.preload = 'auto'; a.volume = RADIO.VOLUME;
+      a.addEventListener('error', () => { a.missing = true; this.render(); });
+      this.players[i] = a;
+    }
+    return this.players[i];
+  },
+  // à chaque image : la station voulue joue seulement si la radio est allumée et qu'on conduit
+  sync() {
+    const want = this.on && (game.state === 'play' || game.state === 'dying') ? this.ch : -1;
+    if (want === this.playing) return;
+    if (this.playing >= 0) this.players[this.playing].pause();
+    this.playing = want;
+    if (want >= 0) {
+      const a = this.player(want);
+      if (this.tune) { this.tune = false; this.randomSeek(a); }
+      a.play().catch(() => {});                           // fichier absent : signalé par l'événement 'error'
+    }
+  },
+  randomSeek(a) {
+    const go = () => { if (isFinite(a.duration) && a.duration > 0) a.currentTime = Math.random() * a.duration; };
+    if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });   // durée pas encore connue
+  },
+  toggle() { this.on = !this.on; this.tune = this.on; lsSet('taxiNAitBaha.radio.on', this.on ? '1' : '0'); this.changed(); },
+  next() {
+    this.ch = (this.ch + 1) % RADIO.STATIONS.length; this.tune = true; lsSet('taxiNAitBaha.radio.ch', String(this.ch));
+    if (!this.on) { this.on = true; lsSet('taxiNAitBaha.radio.on', '1'); }   // zapper rallume la radio
+    this.changed();
+  },
+  changed() {
+    this.sync(); this.render();
+    const el = $('radio'); el.classList.add('pop'); clearTimeout(this.popT); this.popT = setTimeout(() => el.classList.remove('pop'), 150);
+  },
+  render() {
+    const el = $('radio'), st = RADIO.STATIONS[this.ch], miss = this.players[this.ch]?.missing;
+    el.classList.toggle('off', !this.on);
+    el.innerHTML = this.on
+      ? `📻 ${esc(st.name)}<small>${miss ? `fichier manquant : ${esc(st.src)}` : 'R : éteindre · T : changer'}</small>`
+      : `📻 Radio éteinte<small>R : allumer · T : changer</small>`;
+  },
+};
+radio.render();
+addEventListener('keydown', e => {
+  if (e.repeat || e.target instanceof HTMLInputElement || game.state !== 'play') return;
+  if (e.code === 'KeyR') radio.toggle();
+  else if (e.code === 'KeyT') radio.next();
+});
 
 function togglePause() {
   if (game.state === 'play') { game.state = 'paused'; showScreen('pauseScreen'); }
@@ -1561,6 +2429,7 @@ $('replayBtn').onclick = startGame;
 $('resumeBtn').onclick = togglePause;
 addEventListener('keydown', e => {
   if (e.repeat || (e.code !== 'Enter' && e.code !== 'Space')) return;
+  if (e.target === nameInput && e.code !== 'Enter') return;
   const ready = game.state === 'title' || (game.state === 'over' && performance.now() - game.overAt > 700);
   if (ready) { e.preventDefault(); startGame(); }
 });
@@ -1573,20 +2442,20 @@ addEventListener('keydown', e => {
 // Les deux gardent les rotations de tous les os + la seule translation verticale des hanches (à l'échelle du
 // personnage) ; toutes les autres translations et les échelles du clip sont supprimées. Calculé une fois au chargement.
 // fallback : modèle qui reprend les instances si celui-ci ne se charge pas.
-// count : nombre d'instances (30 au total) ; hail : amplitude du signe de la main (robes : bras soudés au tissu)
+// count : nombre d'instances (60 au total) ; hail : amplitude du signe de la main (robes : bras soudés au tissu)
 const NPC_MODELS = [
-  { id: 'npc01', h: 1.70, walkMode: 'direct', count: 6, elderly: true, hail: 0.8, names: ['Lahcen', 'Brahim', 'Hmad', 'Mbarek', 'Lhoussaine', 'Ahmed'] },
-  { id: 'npc02', h: 1.60, walkMode: 'world',  count: 3, elderly: true, hail: 0.8, names: ['Fadma', 'Itto', 'Tuda', 'Zahra', 'Kalthoum', 'Mamma'], fallback: 'npc03' },
-  { id: 'npc03', h: 1.65, walkMode: 'direct', count: 6, hail: 0.8, names: ['Aicha', 'Malika', 'Khadija', 'Naima', 'Rachida', 'Fatima'] },
-  { id: 'npc04', h: 1.75, walkMode: 'direct', count: 6, names: ['Mohamed', 'Hassan', 'Abdellah', 'Omar', 'Said', 'Mustapha'] },
-  { id: 'npc05', h: 1.65, walkMode: 'direct', count: 3, names: ['Salma', 'Nora', 'Imane', 'Siham', 'Hajar', 'Meryem'] },
-  { id: 'npc06', h: 1.65, walkMode: 'direct', count: 6, names: ['Youssef', 'Ayoub', 'Amine', 'Hamza', 'Ilyas', 'Anas'] },
+  { id: 'npc01', h: 1.70, walkMode: 'direct', count: 12, elderly: true, hail: 0.8, names: ['Lahcen', 'Brahim', 'Hmad', 'Mbarek', 'Lhoussaine', 'Ahmed', 'Belaid', 'Moha', 'Addi', 'Bihi', 'Lmahfoud', 'Lhaj Ali'] },
+  { id: 'npc02', h: 1.60, walkMode: 'world',  count: 6, elderly: true, hail: 0.8, names: ['Fadma', 'Itto', 'Tuda', 'Zahra', 'Kalthoum', 'Mamma'], fallback: 'npc03' },
+  { id: 'npc03', h: 1.65, walkMode: 'direct', count: 12, hail: 0.8, names: ['Aicha', 'Malika', 'Khadija', 'Naima', 'Rachida', 'Fatima', 'Hafida', 'Saadia', 'Latifa', 'Zineb', 'Hasna', 'Touria'] },
+  { id: 'npc04', h: 1.75, walkMode: 'direct', count: 12, names: ['Mohamed', 'Hassan', 'Abdellah', 'Omar', 'Said', 'Mustapha', 'Khalid', 'Driss', 'Jamal', 'Aziz', 'Karim', 'Hicham'] },
+  { id: 'npc05', h: 1.65, walkMode: 'direct', count: 6, names: ['Salma', 'Nora', 'Imane', 'Siham', 'Hajar', 'Meryem'] },
+  { id: 'npc06', h: 1.65, walkMode: 'direct', count: 12, names: ['Youssef', 'Ayoub', 'Amine', 'Hamza', 'Ilyas', 'Anas', 'Othmane', 'Bilal', 'Adam', 'Reda', 'Walid', 'Soufiane'] },
 ];
 const PED = {
   SIDE_OFF: [1.2, 0.9, 0.6],  // décalage du trottoir au-delà du bord de chaussée (repli si un mur est trop près)
   CROSS_P: 0.2, TURN: Math.PI, R: 0.45, CLIP_SPEED: 1.25,
-  // densité : tout le monde reste à moins de 220 m du taxi (réapparition à 90–200 m, derrière la caméra)
-  SPAWN_R: 200, SPAWN_GAP: 15, KEEP_R: 220, TELE_MIN: 90, TELE_MAX: 200, HIDE_R: 240, ANIM_FULL: 80, ANIM_SLOW: 200,
+  // densité : tout le monde reste à moins de 160 m du taxi (réapparition à 60–140 m, derrière la caméra)
+  SPAWN_R: 140, SPAWN_GAP: 10, KEEP_R: 160, TELE_MIN: 60, TELE_MAX: 140, HIDE_R: 180, ANIM_FULL: 80, ANIM_SLOW: 200,
   PENALTY: 5,
 };
 const npcModels = {};   // id -> { cfg, base, clip, proc, unit, box }
@@ -1772,7 +2641,7 @@ function buildPedGraph(data, city) {
 
 /* ---- les 10 piétons ---- */
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m4 = new THREE.Matrix4();
-const _frustum = new THREE.Frustum(), _door = { x: 0, z: 0 };
+const _frustum = new THREE.Frustum(), _door = { x: 0, z: 0 }, _tp = { x: 0, z: 0 };
 const AX = new THREE.Vector3(1, 0, 0), AY = new THREE.Vector3(0, 1, 0), AZ = new THREE.Vector3(0, 0, 1);
 const wrapAng = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -1869,14 +2738,42 @@ const peds = {
       p.holder.visible = true;
     }
   },
-  // trop loin et hors champ : réapparaît à 90–200 m, derrière la caméra
+  // trop loin (ou dans un attroupement) et hors champ : réapparaît à TELE_MIN–TELE_MAX du taxi, où on ne le voit pas
+  // apparaître (hors du cadre, ou devant mais caché par un bâtiment). Parmi 12 candidats on garde le plus éloigné des
+  // autres piétons, avec un bonus vers l'avant : la rue à venir reste peuplée au lieu que tout le monde s'entasse derrière
   teleport(p) {
-    const fx = Math.sin(taxi.heading), fz = Math.cos(taxi.heading);
-    const pt = this.randomPoint(p.rnd, (x, z) => {
-      const dx = x - taxi.pos.x, dz = z - taxi.pos.z, d = Math.hypot(dx, dz);
-      return d > PED.TELE_MIN && d < PED.TELE_MAX && dx * fx + dz * fz < 0 && !this.onScreen(x, z);
-    });
-    if (pt) this.place(p, pt.e, pt.u);
+    if (this.teleBudget-- <= 0) return false;
+    const tx = taxi.pos.x, tz = taxi.pos.z, fx = Math.sin(taxi.heading), fz = Math.cos(taxi.heading);
+    const others = this.list.filter(q => q !== p && Math.hypot(q.x - tx, q.z - tz) < PED.TELE_MAX + 40);
+    let best = null, bestScore = -Infinity;
+    for (let k = 0; k < 12; k++) {
+      const pt = this.randomPoint(p.rnd, (x, z) => { const d = Math.hypot(x - tx, z - tz); return d > PED.TELE_MIN && d < PED.TELE_MAX; });
+      if (!pt) break;
+      const { x, z } = this.pointAt(this.graph.edges[pt.e], pt.u, _tp);
+      if (this.onScreen(x, z) && !this.hiddenFromCamera(x, z)) continue;
+      let gap = 40;
+      for (const q of others) gap = Math.min(gap, Math.hypot(q.x - x, q.z - z));
+      const ahead = ((x - tx) * fx + (z - tz) * fz) / (Math.hypot(x - tx, z - tz) || 1);   // -1 derrière .. 1 devant
+      const score = gap + 8 * ahead + p.rnd() * 3;
+      if (score > bestScore) { bestScore = score; best = pt; }
+    }
+    if (best) this.place(p, best.e, best.u);
+    return !!best;
+  },
+  // un bâtiment coupe-t-il la ligne caméra -> piéton ? (on s'arrête à 3 m du piéton : il marche souvent le long d'un mur)
+  hiddenFromCamera(x, z) {
+    const cx = camera.position.x, cz = camera.position.z, L = Math.hypot(x - cx, z - cz);
+    for (let s = 2; s < L - 3; s += 1.5) if (city.nearCollider(cx + (x - cx) * s / L, cz + (z - cz) * s / L, 0.2)) return true;
+    return false;
+  },
+  // un piéton hors champ entouré d'au moins 3 autres à moins de 8 m est renvoyé ailleurs (attroupements)
+  declump() {
+    const free = this.list.filter(q => !q.role);
+    for (const p of free) {
+      let n = 0;
+      for (const q of free) if (q !== p && Math.abs(q.x - p.x) < 8 && Math.abs(q.z - p.z) < 8 && Math.hypot(q.x - p.x, q.z - p.z) < 8) n++;
+      if (n >= 3 && !this.onScreen(p.x, p.z)) { this.teleport(p); return; }   // un par passe : le groupe se défait en douceur
+    }
   },
 
   /* ---- clients (§5) : un piéton rejoint le trottoir, fait signe, monte, descend et repart ---- */
@@ -1952,6 +2849,14 @@ const peds = {
     return best;
   },
   board(p) { p.role = 'boarding'; p.boardT = 1.2; },
+  // le client renonce : il rejoint le trottoir le plus proche et redevient un passant
+  dismiss(p) {
+    if (p.role !== 'toPickup' && p.role !== 'waiting') return;
+    p.hurry = false;
+    const g = this.nearestOnGraph(p.x, p.z);
+    if (g && Math.hypot(g.x - p.x, g.z - p.z) > 0.3 && this.lineClear(p.x, p.z, g.x, g.z)) { p.role = 'joining'; p.join = g; p.tx = g.x; p.tz = g.z; }
+    else this.rejoin(p, g);
+  },
   // dépose : réapparaît à la porte, fait 10 m vers la destination (ou le long de la rue), puis redevient piéton
   release(p, place) {
     const D = this.door({ x: 0, z: 0 }), fx = Math.sin(taxi.heading), fz = Math.cos(taxi.heading);
@@ -2073,6 +2978,8 @@ const peds = {
     if (!this.list.length) return;
     this.frame++;
     _frustum.setFromProjectionMatrix(_m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    this.teleBudget = 3;                       // réapparitions par image (chacune teste jusqu'à 12 candidats)
+    if (this.frame % 20 === 0) this.declump();
     const fx = Math.sin(taxi.heading), fz = Math.cos(taxi.heading), rx = fz, rz = -fx, ts = taxi.speed;
     for (const p of this.list) {
       let dx = p.x - taxi.pos.x, dz = p.z - taxi.pos.z, d = Math.hypot(dx, dz);
@@ -2086,20 +2993,9 @@ const peds = {
       if (p.state === 'walk') { if ((p.pauseIn -= dt) <= 0) { p.state = 'idle'; p.idleT = 3 + p.rnd() * 3; } }
       else if ((p.idleT -= dt) <= 0) { p.state = 'walk'; p.pauseIn = 20 + p.rnd() * 40; }
 
-      // esquive : le taxi arrive (< 6 m, > 3 m/s, vers le piéton) -> pas de côté en 0,4 s, d'au moins 1,5 m
-      // et assez pour sortir du gabarit du taxi (1,5 m ne suffit pas si le taxi arrive pile dans l'axe)
-      let lf = dx * fx + dz * fz, lr = dx * rx + dz * rz;
-      const threat = d < 6 && Math.abs(ts) > 3 && (ts > 0 ? lf > 0 : lf < 0) && Math.abs(lr) < taxi.halfW + 1.5;
-      if (threat && p.dodge <= 0) {
-        const s0 = lr >= 0 ? 1 : -1, clear = taxi.halfW + PED.R + 0.3;
-        p.tox = p.toz = 0;
-        for (const s of [s0, -s0]) {
-          const amt = Math.max(1.5, clear - s * lr), tx = rx * s * amt, tz = rz * s * amt;
-          if (!city.nearCollider(p.bx + tx, p.bz + tz, 0.4)) { p.tox = tx; p.toz = tz; break; }
-        }
-        p.dodge = 1;
-      }
-      if (p.dodge > 0) { p.dodge -= dt; if (threat) p.dodge = Math.max(p.dodge, 0.5); if (p.dodge <= 0) p.tox = p.toz = 0; }
+      // pas d'esquive : le piéton ne s'écarte pas du taxi, c'est au chauffeur de l'éviter (sinon amende)
+      let lf, lr;
+      if (p.dodge > 0) { p.dodge -= dt; if (p.dodge <= 0) p.tox = p.toz = 0; }
       const k = 1 - Math.exp(-dt / (p.dodge > 0 ? 0.1 : 0.5));
       p.ox += (p.tox - p.ox) * k; p.oz += (p.toz - p.oz) * k;
 
@@ -2112,20 +3008,23 @@ const peds = {
       }
       p.x = p.bx + p.ox; p.z = p.bz + p.oz;
 
-      // contact : le taxi est arrêté net (renvoyé à sa position précédente), -5 $, le piéton recule d'un pas
+      // contact : si le taxi roule vers le piéton, le piéton ne bouge pas : le taxi est arrêté net (renvoyé à sa
+      // position précédente) et le chauffeur paie -5 Dhs (une fois par 1,5 s s'il insiste). Taxi arrêté : c'est le
+      // piéton qui lui est rentré dedans, il le contourne d'un pas, sans amende. Reculer pour se dégager reste possible.
       dx = p.x - taxi.pos.x; dz = p.z - taxi.pos.z; lf = dx * fx + dz * fz; lr = dx * rx + dz * rz;
       p.hitCD -= dt;
       if (Math.abs(lf) < taxi.halfL + PED.R && Math.abs(lr) < taxi.halfW + PED.R) {
-        const s = lr >= 0 ? 1 : -1, push = taxi.halfW + PED.R + 0.3 - Math.abs(lr);
-        p.tox = p.ox + rx * s * push; p.toz = p.oz + rz * s * push; p.dodge = 1;
-        if (Math.abs(ts) > 1.5) {
+        if (Math.abs(ts) < 0.3) {
+          const s = lr >= 0 ? 1 : -1, push = taxi.halfW + PED.R + 0.3 - Math.abs(lr);
+          p.tox = p.ox + rx * s * push; p.toz = p.oz + rz * s * push; p.dodge = 1;
+        } else if (ts > 0 ? lf > 0 : lf < 0) {
           taxi.pos.x = taxi.px; taxi.pos.z = taxi.pz; taxi.speed = 0;
           taxi.root.position.x = taxi.pos.x; taxi.root.position.z = taxi.pos.z;
           if (p.hitCD <= 0 && game.state === 'play') {
             p.hitCD = 1.5; p.stumble = 0.5;
-            game.money = Math.max(0, game.money - PED.PENALTY);
+            earn(-PED.PENALTY);
             game.shake = Math.max(game.shake, 0.25);
-            floatText(`−${PED.PENALTY} $`, `${esc(p.name)} : « Hé ! Attention ! »`, 'bad');
+            floatText(`−${PED.PENALTY} Dhs`, `${esc(p.name)} : « Hé ! Attention ! »`, 'bad');
           }
         }
       }
@@ -2156,8 +3055,13 @@ const TRAFFIC = {
   KEEP_R: 260, TELE_MIN: 100, TELE_MAX: 230, HIDE_R: 280,   // plus serré autour du taxi : rues plus animées
   V_MAIN: 12, V_STREET: 8, V_TURN: 4.5,          // m/s
   ACC: 3, DEC: 7, BLOCKED_UTURN: 5,              // bloquée 5 s (taxi garé en face…) -> demi-tour
-  PENALTY: 10,                                   // $ perdus quand le taxi percute une voiture
+  PENALTY: 10,                                   // Dhs perdus quand le taxi percute une voiture
+  ZONE_CLEAR: 40,                                // taxi à moins de 40 m d'une zone active : les voitures la laissent libre
+  ZONE_SPAWN: 35,                                // aucune voiture ne (ré)apparaît à moins de 35 m d'une zone active
 };
+// zones où le taxi doit s'arrêter : prises en charge proposées, ou dépose de la course en cours
+const activeZones = () => game.ride ? [game.ride.b.zone] : game.requests.map(r => r.a.zone);
+const awayFromZones = (zones, x, z) => zones.every(q => Math.hypot(q.x - x, q.z - z) > TRAFFIC.ZONE_SPAWN);
 const CAR_COLORS = [0xf2f2f0, 0xb8bcc2, 0x5a5f66, 0x1f3a68, 0x9c1c1c, 0xd8c9a3, 0x1d1f22, 0x2f5d3a, 0xc9a227, 0x7a2e1f];
 const carDrivable = rd => rd._cls !== R_TRACK && rd.type !== 'service' && rd.type !== 'pedestrian';
 
@@ -2305,7 +3209,8 @@ const traffic = {
     const placed = [];
     for (const c of this.cars) {
       const ok = (x, z) => { const d = Math.hypot(x - taxi.pos.x, z - taxi.pos.z); return d > TRAFFIC.START_MIN && d < TRAFFIC.SPAWN_R && placed.every(([px, pz]) => Math.hypot(px - x, pz - z) > TRAFFIC.GAP); };
-      if (this.randomPlace(c, ok) || this.randomPlace(c, (x, z) => Math.hypot(x - taxi.pos.x, z - taxi.pos.z) > TRAFFIC.START_MIN)) placed.push([c.x, c.z]);
+      const zones = activeZones(), okZ = (x, z) => ok(x, z) && awayFromZones(zones, x, z);
+      if (this.randomPlace(c, okZ) || this.randomPlace(c, ok) || this.randomPlace(c, (x, z) => Math.hypot(x - taxi.pos.x, z - taxi.pos.z) > TRAFFIC.START_MIN)) placed.push([c.x, c.z]);
     }
   },
   uturn(c) {
@@ -2318,11 +3223,12 @@ const traffic = {
   update(dt) {
     if (!this.cars.length) return;
     const G = city.graph, tfx = Math.sin(taxi.heading), tfz = Math.cos(taxi.heading);
+    const zones = activeZones(), guarded = zones.filter(q => Math.hypot(q.x - taxi.pos.x, q.z - taxi.pos.z) < TRAFFIC.ZONE_CLEAR);
     for (const c of this.cars) {
       const dTaxi = Math.hypot(c.x - taxi.pos.x, c.z - taxi.pos.z);
       if (dTaxi > TRAFFIC.KEEP_R && !peds.onScreen(c.x, c.z)) {   // trop loin : réapparaît derrière la caméra
         this.randomPlace(c, (x, z) => { const dx = x - taxi.pos.x, dz = z - taxi.pos.z, d = Math.hypot(dx, dz);
-          return d > TRAFFIC.TELE_MIN && d < TRAFFIC.TELE_MAX && dx * tfx + dz * tfz < 0 && !peds.onScreen(x, z) && this.cars.every(o => o === c || Math.hypot(o.x - x, o.z - z) > 15); });
+          return d > TRAFFIC.TELE_MIN && d < TRAFFIC.TELE_MAX && dx * tfx + dz * tfz < 0 && !peds.onScreen(x, z) && this.cars.every(o => o === c || Math.hypot(o.x - x, o.z - z) > 15) && awayFromZones(zones, x, z); });
         continue;
       }
       const fx = Math.sin(c.heading), fz = Math.cos(c.heading), rx = fz, rz = -fx;
@@ -2345,6 +3251,12 @@ const traffic = {
         }
       };
       check(taxi.pos.x, taxi.pos.z, taxi.halfW, taxi.halfL);
+      // zone de prise en charge / dépose où le taxi arrive : les voitures venant d'en face (plus loin du taxi que la
+      // zone) s'arrêtent avant et font demi-tour au bout de BLOCKED_UTURN ; une voiture déjà dedans, ou entre le taxi et
+      // la zone (elle roule devant lui), continue et dégage : s'arrêter avant la zone la mettrait sur sa route
+      for (const q of guarded)
+        if (Math.hypot(q.x - c.x, q.z - c.z) >= CFG.ZONE_R + c.halfL && dTaxi > Math.hypot(q.x - taxi.pos.x, q.z - taxi.pos.z))
+          check(q.x, q.z, CFG.ZONE_R - 1, CFG.ZONE_R);
       for (const o of this.cars) if (o !== c && o.mesh.visible) check(o.x, o.z, o.halfW, o.halfL);
       for (const p of peds.list) if (p.holder.visible) check(p.x, p.z, PED.R, PED.R);
       if (c.stun > 0) { c.stun -= dt; vt = 0; }
@@ -2365,7 +3277,7 @@ const traffic = {
       }
 
       // accrochage : le taxi est poussé hors de la voiture (jamais bloqué : marche arrière ou braquage le dégagent) ;
-      // rebond et -10 $ seulement s'il roulait VERS la voiture
+      // rebond et -10 Dhs seulement s'il roulait VERS la voiture
       c.hitCD -= dt;
       const depth = rectsPush(taxi.pos.x, taxi.pos.z, taxi.heading, taxi.halfW, taxi.halfL, c.x, c.z, c.heading, c.halfW, c.halfL, _push);
       if (depth > 0) {
@@ -2377,10 +3289,10 @@ const traffic = {
           c.v = 0; c.stun = Math.max(c.stun, 1.5);
           if (Math.abs(tv) > 2 && c.hitCD <= 0 && game.state === 'play') {
             c.hitCD = 2;
-            game.money = Math.max(0, game.money - TRAFFIC.PENALTY);
+            earn(-TRAFFIC.PENALTY);
             game.shake = Math.max(game.shake, 0.45);
             flash('#ff3030', 0.25);
-            floatText(`−${TRAFFIC.PENALTY} $`, 'Accrochage ! Le conducteur n\'est pas content.', 'bad');
+            floatText(`−${TRAFFIC.PENALTY} Dhs`, 'Accrochage ! Le conducteur n\'est pas content.', 'bad');
           }
         }
       }
@@ -2429,10 +3341,12 @@ function updateCamera(dt) {
 }
 
 let last = performance.now(), titleAngle = 0;
+const VIEW = new URLSearchParams(location.search).get('view');   // ?view=mosque : vue de la photo de la mosquée
 const perf = { t: 0, n: 0, degraded: false };
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
+  radio.sync();
   const t = now / 1000;
 
   if (game.state === 'play') {
@@ -2449,6 +3363,18 @@ function loop(now) {
     updateHUD();
     minimap.draw(dt);
     if (game.dying <= 0) showEnd();
+  } else if (city && (VIEW === 'mosque' || VIEW === 'mosque-top' || VIEW === 'mosque-street') && city.mosque && game.state === 'title') {
+    // ?view=mosque : caméra fixe au point de vue de la photo de référence (comparaison côte à côte)
+    // ?view=mosque-top : vue de dessus du site, nord en haut (comparaison avec la vue satellite)
+    if (VIEW === 'mosque' || VIEW === 'mosque-street') {
+      const c = VIEW === 'mosque' ? city.mosque.photoCam : city.mosque.streetCam;
+      camera.position.copy(c.pos); camera.lookAt(c.look);
+      scene.fog.near = 600; scene.fog.far = 2400;
+    } else {   // même cadrage que la vue satellite : quasi orthographique (caméra à 2 km, objectif étroit)
+      const [cx, cz] = satToWorld([558.5, 411]), y = city.mosque.floorY;
+      camera.position.set(cx, y + 2000, cz + 0.001); camera.up.set(0, 0, -1); camera.lookAt(cx, y, cz);
+      scene.fog.near = 5000; scene.fog.far = 6000;
+    }
   } else if (city && (game.state === 'title' || game.state === 'over')) {
     titleAngle += dt * 0.06;
     const r = Math.max(city.bounds.halfE, city.bounds.halfN) * 0.75;
@@ -2472,8 +3398,8 @@ function loop(now) {
     }
   }
 
-  if (client.visible) { client.position.y = city.heightAt(client.position.x, client.position.z) + Math.abs(Math.sin(t * 5)) * 0.35; client.rotation.y = t * 1.5; }
-  for (const mk of [pickupMarker, destMarker]) if (mk.visible) mk.userData.beam.material.opacity = 0.16 + Math.sin(t * 4) * 0.07;
+  for (const c of capsules) if (c.visible) { c.position.y = city.heightAt(c.position.x, c.position.z) + Math.abs(Math.sin(t * 5)) * 0.35; c.rotation.y = t * 1.5; }
+  for (const mk of [...pickupMarkers, destMarker]) if (mk.visible) mk.userData.beam.material.opacity = 0.16 + Math.sin(t * 4) * 0.07;
 
   sun.position.set(taxi.pos.x + 50, taxi.root.position.y + 120, taxi.pos.z + 35);
   sun.target.position.copy(taxi.root.position);
@@ -2488,16 +3414,18 @@ try {
   const data = await loadCity();
   // l'écran titre attend les 12 textures et le taxi 3D (compteur sur le bouton)
   let done = 0;
-  const total = TEX_NAMES.length + ROAD_TEX_NAMES.length;
+  const total = TEX_NAMES.length + ROAD_TEX_NAMES.length + MOSQUE_TEX_NAMES.length;
   const progress = () => { $('playBtn').textContent = `Chargement… ${++done}/${total}`; };
-  const [textures, roadTextures, taxiOk, npcOk] = await Promise.all([
+  const [textures, roadTextures, mosqueTextures, taxiOk, npcOk] = await Promise.all([
     loadTextures(TEX_NAMES, progress),
     loadTextures(ROAD_TEX_NAMES, progress),
+    loadTextures(MOSQUE_TEX_NAMES, progress),
     loadTaxiModel(),
     loadNpcModels().catch(e => { console.warn('[pnj] chargement impossible, partie sans piétons', e); return false; }),
   ]);
   makeBuildingMaterials(textures);
   makeRoadMaterials(roadTextures);
+  makeMosqueMaterials(mosqueTextures);
   city = buildCityFromData(data, scene);
   if (!city.spawnPoints.length) throw new Error('aucun point de prise en charge dans city.json');
   minimap.init(data);
@@ -2522,13 +3450,25 @@ try {
     has('Copernicus') && 'Terrain: Copernicus DEM'].filter(Boolean).join(' · ');
   taxi.pos.set(city.spawnPoints[0].zone.x, 0, city.spawnPoints[0].zone.z);
   // précompile les shaders (sinon la première seconde de jeu saccade) — marqueurs et flèche inclus
-  const warm = [client, pickupMarker, destMarker, arrow, ...peds.list.map(p => p.holder), ...traffic.cars.map(c => c.mesh)];
+  const warm = [...capsules, ...pickupMarkers, destMarker, arrow, ...peds.list.map(p => p.holder), ...traffic.cars.map(c => c.mesh)];
   for (const o of warm) o.visible = true;
   renderer.compile(scene, camera);
   for (const o of warm) o.visible = false;
   game.state = 'title';
   $('playBtn').disabled = false;
   $('playBtn').textContent = 'Jouer';
+  if ((VIEW === 'mosque' || VIEW === 'mosque-top' || VIEW === 'mosque-street') && city.mosque) {   // vue de comparaison : pas d'écran titre, soleil et ombres sur la mosquée
+    showScreen(null);
+    $('attrib').style.display = 'none';
+    const m = city.mosque, c = m.photoCam;
+    taxi.root.visible = false;
+    taxi.pos.set(m.mesh.position.x, 0, m.mesh.position.z);
+    taxi.root.position.set(m.mesh.position.x, m.floorY, m.mesh.position.z);
+    if (VIEW === 'mosque-top') { camera.fov = 2 * Math.atan(822 / MOSQUE.satellite.pxPerM / 2 / 2000) * 180 / Math.PI; camera.near = 1500; camera.far = 2100; }
+    else camera.fov = c.fov;
+    camera.updateProjectionMatrix();
+    document.title = 'mosque-view-ready';
+  }
 } catch (err) {
   console.error(err);
   $('playBtn').textContent = 'Indisponible';

@@ -6,3 +6,4 @@ matplotlib
 scipy
 rasterio
 duckdb
+scikit-learn  # tools/satellite/trace_builtup.py
