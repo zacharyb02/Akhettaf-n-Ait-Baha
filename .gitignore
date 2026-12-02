@@ -8,3 +8,6 @@ assets/models/raw/
 tools/textures/*.png
 # portefeuilles des joueurs (tools/serve_lan.py)
 .saves/
+# vue satellite Google de la mosquée (non redistribuable) : relevés dans MOSQUE.park / MOSQUE.satellite (index.html)
+assets/reference/mosque_satellite.png
+tools/mosque/park_vs_satellite.png

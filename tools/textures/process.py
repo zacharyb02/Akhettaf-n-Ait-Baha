@@ -4,7 +4,8 @@
 Entrée : assets/textures/raw/*.png (sorties Higgsfield, jamais modifiées)
 Sortie : assets/textures/*.webp + tools/textures/tile_preview_<nom>.png
 
-    python tools/textures/process.py
+    python tools/textures/process.py               # textures de la ville
+    python tools/textures/process.py --set mosque  # les 9 textures de la mosquée (MOSQUE_AITBAHA.md §3)
 
 Déterministe : mêmes entrées -> mêmes fichiers.
 """
@@ -225,8 +226,148 @@ def tile_preview(img: Image.Image, kind: str, path: Path):
     canvas.convert("RGB").save(path, optimize=True)
 
 
+# --------------------------------------------------------------------------- mosquée (MOSQUE_AITBAHA.md §3)
+RENDER = "#E3CC86"   # enduit jaune beurre : même cible pour la salle, le minaret, la lanterne et le portail
+# nom,                 kind,   taille finale, recadrage (x0, y0, x1, y1) en px de l'image brute ou None,
+#                      verrou de couleur sur l'enduit, alpha au-dessus des merlons
+MOSQUE_TEXTURES = [
+    # M1 : de l'axe du pilastre gauche (x 14–53) à celui du pilastre droit (x 696–736) : 683 × 1344 ≈ 1:2,
+    # deux travées côte à côte reforment un pilastre entier (raccord sans fondu)
+    ("mosque_hall_bay",      "x",    (512, 1024), (33, 0, 716, 1344),   True,  False),
+    # M2 : recadrage centré 1:2, les filets blancs des bords (x 7–16, 735–744) tombent : angles du fût unis
+    ("mosque_minaret_shaft", "y",    (512, 1024), (40, 0, 712, 1344),   True,  False),
+    ("mosque_minaret_top",   None,   (512, 1024), (40, 0, 712, 1344),   True,  True),
+    # M4 : marges blanches à gauche / droite (x < 29, x > 851) : on recadre sur le mur, sinon elles deviennent transparentes
+    ("mosque_lantern",       None,   (512, 683),  (30, 0, 850, 1168),   True,  True),
+    ("roof_green_tile",      "both", (1024, 1024), None,                False, False),
+    ("eave_green_tile",      "x",    (1024, 128), ("eave",),            False, False),
+    ("mosque_portal",        None,   (512, 683),  None,                 True,  False),
+    ("plaza_pavers",         "both", (1024, 1024), None,                False, False),
+    ("grass_lawn",           "both", (1024, 1024), None,                False, False),
+]
+
+
+def lock_render(lin: np.ndarray, target_hex: str = RENDER):
+    """Verrou de couleur : seule la moyenne de l'enduit jaune est ramenée sur la cible (masque doux : teinte jaune,
+    chroma > 15, assez clair). Les moulures blanches, grilles et portes gardent leur couleur. Renvoie (image, écart)."""
+    lab = lin_to_lab(lin[..., :3])
+    chroma = np.hypot(lab[..., 1], lab[..., 2])
+    hue = np.degrees(np.arctan2(lab[..., 2], lab[..., 1]))
+    w = np.clip((chroma - 15) / 15, 0, 1) * np.clip((lab[..., 0] - 55) / 10, 0, 1) * ((hue > 60) & (hue < 105))
+    if lin.shape[-1] == 4:
+        w = w * (lin[..., 3] > 0.5)
+    sel = w > 0.9
+    tgt = lin_to_lab(hex_lin(target_hex)[None, None, :])[0, 0]
+    shift = tgt - lab[sel].mean(0)
+    lab = lab + w[..., None] * shift
+    out = lin.copy()
+    out[..., :3] = np.clip(lab_to_lin(lab), 0, 1)
+    return out, shift
+
+
+def key_sky(rgb: np.ndarray, tol: float = 12) -> np.ndarray:
+    """Alpha au-dessus des merlons : remplissage depuis le bord haut sur les pixels quasi blancs (écart <= tol/255
+    au fond mesuré sur la première ligne). Les merlons, ombrés (<= 235), arrêtent le remplissage. Alpha érodé d'1 px
+    (pas de liseré blanc avec alphaTest)."""
+    bg = np.median(rgb[:4].reshape(-1, 3), axis=0)
+    near = np.abs(rgb - bg).max(-1) <= tol
+    lab, _ = ndimage.label(near)
+    top = set(np.unique(lab[0])); top.discard(0)
+    sky = np.isin(lab, list(top))
+    sky = ndimage.binary_dilation(sky, iterations=1)          # = érosion d'1 px du masque opaque
+    return np.where(sky, 0, 255).astype(np.uint8)
+
+
+def crop_eave(im: Image.Image) -> Image.Image:
+    """M6 : la bande (tuiles + corniche) occupe le tiers central sur fond gris. On garde les lignes qui diffèrent
+    du fond, sans la bande d'enduit jaune du bas (c'est le mur lui-même en jeu)."""
+    a = np.asarray(im.convert("RGB")).astype(float)
+    bg = np.median(a[:5].reshape(-1, 3), axis=0)
+    rows = np.where((np.abs(a - bg).max(-1) > 20).mean(1) > 0.3)[0]
+    y0, y1 = rows.min(), rows.max()
+    m = a[y0:y1 + 1].mean(1)
+    yellow = np.where((m[:, 0] > 200) & (m[:, 2] < 160))[0]      # enduit : R haut, B bas
+    low = yellow[yellow > 0.75 * len(m)]                         # bande jaune du bas (quelques lignes de fondu après)
+    if len(low):
+        y1 = y0 + int(low.min()) - 1
+    return im.crop((0, int(y0), im.width, int(y1) + 1))
+
+
+def mosque_previews(out: dict, prev: Path):
+    """Aperçus de tuilage (M1 ×4 en largeur, M2 ×3 en hauteur, M5/M8/M9 3×3, le reste seul) + planche commune."""
+    rep = {"mosque_hall_bay": (4, 1), "mosque_minaret_shaft": (1, 3), "roof_green_tile": (3, 3),
+           "plaza_pavers": (3, 3), "grass_lawn": (3, 3), "eave_green_tile": (2, 1)}
+    tiles = {}
+    for name, img in out.items():
+        nx, ny = rep.get(name, (1, 1))
+        t = img.convert("RGBA")
+        scale = 256 / max(t.width, t.height) if (nx, ny) != (1, 1) else 512 / max(t.width, t.height)
+        if name == "eave_green_tile":
+            scale = 512 / t.width
+        t = t.resize((max(1, round(t.width * scale)), max(1, round(t.height * scale))), Image.LANCZOS)
+        c = Image.new("RGBA", (t.width * nx, t.height * ny), (135, 175, 215, 255))   # bleu ciel derrière l'alpha
+        for i in range(nx):
+            for j in range(ny):
+                c.alpha_composite(t, (i * t.width, j * t.height))
+        c.convert("RGB").save(prev / f"tile_preview_{name}.png", optimize=True)
+        tiles[name] = c.convert("RGB")
+    return tiles
+
+
+def process_mosque():
+    OUT.mkdir(parents=True, exist_ok=True)
+    out, total = {}, 0
+    for name, kind, size, crop_spec, lock, alpha in MOSQUE_TEXTURES:
+        src = RAW / f"{name}_a.png"
+        if not src.exists():
+            print(f"missing {src}", file=sys.stderr)
+            sys.exit(1)
+        im = Image.open(src).convert("RGB")
+        if crop_spec and crop_spec[0] == "eave":
+            im = crop_eave(im)
+        elif crop_spec:
+            im = im.crop(crop_spec)
+        rgb = np.asarray(im).astype(float)
+        a = np.dstack([rgb / 255, (key_sky(rgb) if alpha else np.full(rgb.shape[:2], 255)) / 255])
+        lin = a.copy()
+        lin[..., :3] = srgb_to_lin(a[..., :3])
+        note = ""
+        if kind == "both":
+            lin = flatten_light(lin)
+        if lock:
+            lin, shift = lock_render(lin)
+            note = f"render shift dL {shift[0]:+.1f} da {shift[1]:+.1f} db {shift[2]:+.1f}"
+        before = after = 0.0
+        if kind:
+            before = seam_score(lin, AXES[kind])
+            # la travée M1 est coupée dans l'axe des pilastres : un fondu y créerait un pilastre fantôme
+            if before > 4 / 255 and name != "mosque_hall_bay":
+                lin = make_seamless(lin, kind)
+            after = seam_score(lin, AXES[kind])
+        o = lin.copy()
+        o[..., :3] = lin_to_srgb(lin[..., :3])
+        img = Image.fromarray(np.round(o * 255).astype(np.uint8), "RGBA").resize(size, Image.LANCZOS)
+        if alpha:   # après le redimensionnement, l'alpha redevient binaire (alphaTest 0,5 en jeu)
+            arr = np.asarray(img).copy(); arr[..., 3] = np.where(arr[..., 3] >= 128, 255, 0); img = Image.fromarray(arr, "RGBA")
+        else:
+            img = img.convert("RGB")
+        buf = io.BytesIO()
+        img.save(buf, "WEBP", quality=88, method=6, exact=alpha)
+        (OUT / f"{name}.webp").write_bytes(buf.getvalue())
+        out[name] = img
+        total += len(buf.getvalue())
+        extra = f"  crop {im.width}x{im.height} (ratio {im.width / im.height:.2f})" if crop_spec else ""
+        print(f"{name:22s} {size[0]}x{size[1]} {'RGBA' if alpha else 'RGB '} {len(buf.getvalue()) / 1024:5.0f} KB"
+              + (f"  seam {before * 255:4.1f} -> {after * 255:4.1f} /255" if kind else "") + extra + ("  " + note if note else ""))
+    print(f"total {total / 1024 / 1024:.2f} MB")
+    return mosque_previews(out, PREV)
+
+
 # --------------------------------------------------------------------------- main
 def main():
+    if "--set" in sys.argv and sys.argv[sys.argv.index("--set") + 1] == "mosque":
+        process_mosque()
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     total = 0
     for name, var, kind, size, crop_spec, target in TEXTURES:
