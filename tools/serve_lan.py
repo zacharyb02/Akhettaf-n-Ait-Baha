@@ -234,7 +234,7 @@ def main():
         servers.append(ThreadingHTTPServer((ip, port), handler))
     for s in servers[1:]:
         threading.Thread(target=s.serve_forever, daemon=True).start()
-    print(f"Taxi n'Ait Baha — sur ce PC : http://localhost:{port}/")
+    print(f"Akhettaf n Ait Baha — sur ce PC : http://localhost:{port}/")
     if not local_only:
         print(f"Sur les PC du réseau local : http://{ip}:{port}/  (accès limité au sous-réseau {net})")
     print(f"Profils des chauffeurs : {SAVES.relative_to(ROOT)} ; Ctrl+C pour arrêter.", flush=True)
