@@ -15,27 +15,60 @@
   body.playing .hud { display:block; }
   #status { top:16px; left:16px; background:var(--panel); padding:10px 14px; border-radius:10px; font-size:16px; line-height:1.35; max-width:min(42vw, 340px); }
   #status small { display:block; font-weight:500; opacity:.85; font-size:13px; }
-  #timerBox { top:12px; left:50%; transform:translateX(-50%); text-align:center; }
-  body:not(.onride) #timerBox { display:none; }
-  #timer { font-size:44px; font-variant-numeric:tabular-nums; }
-  #timer.low { color:var(--red); }
-  #timerBar { width:220px; height:8px; background:rgba(0,0,0,.35); border-radius:4px; overflow:hidden; margin:2px auto 0; }
-  #timerFill { height:100%; background:var(--yellow); width:100%; }
-  #timer.low + #timerBar #timerFill { background:var(--red); }
+  /* une barre de temps par Client à bord (Carpool) : pastille Tier + numéro d'arrêt, secondes, barre */
+  #timerBox { top:12px; left:50%; transform:translateX(-50%); }
+  #timerBox .t { display:flex; align-items:center; gap:6px; font-size:30px; line-height:1.15; font-variant-numeric:tabular-nums; }
+  #timerBox .t b { min-width:22px; height:22px; border-radius:11px; font-size:14px; line-height:22px; text-align:center; color:var(--ink); text-shadow:none; }
+  #timerBox .t span { min-width:2.4em; text-align:right; }
+  #timerBox .bar { width:min(200px, 26vw); height:8px; background:rgba(0,0,0,.35); border-radius:4px; overflow:hidden; }
+  #timerBox .bar i { display:block; height:100%; background:var(--yellow); }
+  #timerBox .t.low { color:var(--red); }
+  #timerBox .t.low i { background:var(--red); }
   #money { top:16px; right:16px; background:var(--panel); padding:10px 16px; border-radius:10px; font-size:26px; color:var(--yellow); text-align:right; }
   #money small { display:block; font-size:13px; color:#fff; opacity:.85; font-weight:500; }
   #speed { bottom:22px; right:16px; background:var(--panel); padding:8px 14px; border-radius:10px; font-size:28px; font-variant-numeric:tabular-nums; text-align:right; }
   #speed span { font-size:14px; opacity:.8; }
-  #radio { bottom:92px; right:16px; background:var(--panel); padding:6px 12px; border-radius:10px; font-size:15px; text-align:right; transition:transform .15s; }
+  /* Radio (achetée au Garage avec l'Upgrade Radio) : sous l'argent, en haut à droite */
+  #radio { top:96px; right:16px; background:var(--panel); padding:6px 12px; border-radius:10px; font-size:15px; text-align:right; transition:transform .15s; }
   #radio.off { opacity:.55; }
   #radio.pop { transform:scale(1.12); }
+  #radio.locked { display:none; }
   #radio small { display:block; font-size:11px; font-weight:500; opacity:.75; }
+  /* Damage par Part (#27) : vue de dessus du taxi (avant en haut), au-dessus de #speed ; les alertes à sa gauche
+     (pas dessous : le panneau grandirait vers le haut jusqu'au klaxon, bottom:190px) */
+  #damage { bottom:100px; right:16px; background:var(--panel); padding:6px 8px; border-radius:10px; }
+  #damage > div { display:flex; align-items:center; gap:8px; }
+  #damage .car { width:38px; height:66px; display:block; }
+  #damage .green { --c:var(--green); } #damage .yellow { --c:var(--yellow); } #damage .red { --c:var(--red); }
+  #damage .car [data-part] { fill:var(--c, var(--green)); }
+  #damage .car [data-part=body] { fill:none; stroke:var(--c, var(--green)); stroke-width:2.5; }
+  #damage ul { list-style:none; font-size:13px; max-width:230px; }
+  #damage ul:empty { display:none; }
+  #damage li { display:flex; align-items:center; gap:6px; margin:3px 0; color:var(--c); }
+  #damage li.garage { font-weight:800; animation:garageBlink 1s ease-in-out infinite alternate; }
+  @keyframes garageBlink { to { opacity:.55; } }
+  #damage li svg { width:22px; height:22px; flex:none; filter:drop-shadow(0 0 3px var(--c)); }
+  #speed .gauge { display:block; position:relative; height:5px; min-width:96px; margin-top:4px; border-radius:3px; overflow:hidden; background:rgba(255,255,255,.2); }
+  #speed .gauge b, #speed .gauge u { position:absolute; top:0; bottom:0; }
+  #speed .gauge b { left:0; background:#fff; }
+  #speed .gauge u { right:0; background:var(--red); }
   #speed small { display:block; font-size:12px; font-weight:500; opacity:.85; }
+  #horn { bottom:190px; right:16px; background:var(--panel); padding:6px 10px; border-radius:10px; font-size:18px; }
+  #horn.cd { opacity:.45; }
+  #horn small { font-size:13px; font-weight:500; margin-left:4px; }
   #hint { bottom:30px; left:50%; transform:translateX(-50%); background:var(--panel); padding:8px 16px; border-radius:20px; font-size:16px; text-align:center; min-width:250px; visibility:hidden; }
   #hintBar { height:6px; border-radius:3px; background:rgba(255,255,255,.2); margin-top:6px; overflow:hidden; }
   #hintFill { height:100%; width:0; background:var(--green); }
   #minimap { left:16px; bottom:24px; width:var(--mm); height:var(--mm); border-radius:50%; --mm:min(200px, 34vw);
-    box-shadow:0 4px 14px rgba(0,0,0,.45); }
+    box-shadow:0 4px 14px rgba(0,0,0,.45); pointer-events:auto; cursor:pointer; }   /* clic : grande carte */
+  #mapScreen .card { max-width:960px; padding:16px; display:flex; flex-wrap:wrap; gap:14px; text-align:left; }
+  #bigMap { flex:1 1 300px; min-width:0; height:min(70vh, 640px); border-radius:10px; background:#1e2226; }
+  #mapSide { flex:1 1 220px; display:flex; flex-direction:column; gap:10px; }
+  #mapList { list-style:none; display:flex; flex-direction:column; gap:8px; font-size:14px; line-height:1.4; max-height:55vh; overflow:auto; }
+  #mapList li { background:#262a3d; border-radius:8px; padding:8px 10px; cursor:pointer; }
+  #mapList li.sel { background:#3a4060; outline:2px solid #fff; }
+  #bigMap { cursor:pointer; }
+  #mapList b { display:inline-block; min-width:22px; height:22px; border-radius:11px; text-align:center; color:var(--ink); margin-right:6px; }
   #attrib { position:fixed; left:8px; bottom:4px; font-size:11px; color:#fff; opacity:.85; pointer-events:none; text-shadow:0 1px 2px rgba(0,0,0,.8); }
 
   #flash { position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .4s; }
@@ -44,6 +77,13 @@
   .float small { display:block; font-size:20px; color:var(--yellow); }
   .float.bad { color:var(--red); font-size:34px; }
   .float.bad small { color:#fff; }
+  .float.near { top:28%; font-size:30px; }
+  .float.say { top:62%; font-size:22px; color:#fff; font-style:italic; }
+  /* traits de vitesse (#24) : fins rayons sur les bords de l'écran, opacité selon la vitesse (Rules.speedCam) */
+  #streaks { position:fixed; left:50%; top:50%; width:150vmax; height:150vmax; margin:-75vmax 0 0 -75vmax; pointer-events:none; opacity:0;
+    background:repeating-conic-gradient(rgba(255,255,255,.55) 0 .35deg, transparent .35deg 5deg);
+    -webkit-mask-image:radial-gradient(circle, transparent 30%, #000 45%); mask-image:radial-gradient(circle, transparent 30%, #000 45%); }
+  body:not(.playing) #streaks { display:none; }
   @keyframes floatUp {
     0%   { opacity:0; transform:translate(-50%,20px) scale(.8); }
     15%  { opacity:1; transform:translate(-50%,0) scale(1.1); }
@@ -65,12 +105,13 @@
   button:hover { transform:scale(1.05); }
   button:disabled { opacity:.5; cursor:wait; transform:none; }
   .best { margin-top:14px; opacity:.8; font-size:14px; }
+  .deposit { display:block; margin:0 0 10px; font-size:14px; } .deposit input { width:min(220px, 45%); vertical-align:middle; }
   .credits { margin-top:12px; font-size:12px; }
   .credits summary { cursor:pointer; opacity:.75; }
   .credits ul { list-style:none; margin-top:6px; opacity:.8; line-height:1.5; }
-  .stats { display:flex; justify-content:center; gap:28px; margin:16px 0 22px; }
+  .stats { display:flex; flex-wrap:wrap; justify-content:center; gap:10px 22px; margin:16px 0 22px; }
   .stats div { font-size:13px; opacity:.9; }
-  .stats b { display:block; font-size:30px; color:var(--yellow); }
+  .stats b { display:block; font-size:30px; color:var(--yellow); white-space:nowrap; }
   .profile { display:flex; flex-direction:column; align-items:center; gap:6px; margin-bottom:16px; }
   .profile label { font-size:13px; opacity:.85; }
   .profile input { width:min(260px, 80%); padding:10px 12px; border-radius:10px; border:2px solid #3a3f57; background:#262a3d;
@@ -85,7 +126,75 @@
   .board ol { margin:6px auto 0; max-width:280px; padding-left:22px; line-height:1.6; }
   .board li span { float:right; color:var(--yellow); font-weight:700; }
   .newbest { color:var(--green); font-weight:800; margin-bottom:12px; display:none; }
+  /* Menu sans défilement : règles et touches côte à côte dès qu'il y a la largeur */
+  #titleScreen .card { max-width:900px; }
+  @media (min-width:760px) { .howto { display:grid; grid-template-columns:3fr 2fr; gap:16px; align-items:center; margin-bottom:16px; }
+    .howto .rules, .howto .keys { margin:0; } }
+  @media (max-width:500px) { #titleScreen .keys { display:none; } } /* téléphone : pas de clavier */
+  @media (max-height:760px) { #titleScreen .card { padding:18px 24px; } #titleScreen .sub { margin:4px 0 12px; } }
   .error { color:var(--red); font-size:14px; margin-top:12px; display:none; }
+  /* Garage (#34) : tout tient à l'écran dès 1280×720 ; bandeau de réparations, puis panneaux Véhicules | Améliorations */
+  #garageScreen { padding:8px; }
+  #garageScreen .card { max-width:1280px; padding:14px 20px 16px; text-align:left; display:flex; flex-direction:column; gap:10px; }
+  .ghead { display:flex; align-items:center; gap:10px 18px; flex-wrap:wrap; }
+  .ghead h2 { margin:0; font-size:26px; }
+  .purse { display:flex; gap:8px; flex-wrap:wrap; margin-right:auto; font-size:13px; }
+  .purse span { background:#262a3d; border-radius:8px; padding:5px 10px; opacity:.95; }
+  .purse b { color:var(--yellow); margin-left:4px; }
+  .ghead small { font-size:12px; opacity:.7; }
+  .ghead button { padding:9px 26px; font-size:17px; }
+  .shop { text-align:left; display:flex; flex-direction:column; gap:10px; min-height:0; }
+  .shop h3 { font-size:13px; text-transform:uppercase; letter-spacing:1px; color:var(--yellow); margin:0 0 8px; }
+  .shop button { padding:5px 10px; font-size:13px; border-radius:8px; white-space:nowrap; }
+  .shop button:hover { transform:scale(1.04); }
+  .shop button:disabled { background:#33384d; color:#c9cddb; opacity:1; cursor:not-allowed; transform:none; }
+  .shop button.alt { background:transparent; color:var(--yellow); box-shadow:inset 0 0 0 2px var(--yellow); }
+  .shop .green { color:var(--green); } .shop .yellow { color:var(--yellow); } .shop .red, .shop .short { color:var(--red); }
+  .repairs { display:flex; align-items:center; gap:8px; background:#262a3d; border-radius:10px; padding:6px 8px 6px 12px; flex-wrap:wrap; }
+  .repairs h3 { margin:0 6px 0 0; }
+  #repairList { display:flex; gap:6px; flex:1; flex-wrap:wrap; }
+  #repairList .row { flex:1 1 150px; display:flex; align-items:center; justify-content:space-between; gap:8px; background:#1d2030; border-radius:8px; padding:4px 4px 4px 10px; font-size:13px; }
+  .panes { display:grid; grid-template-columns:minmax(0, 7fr) minmax(0, 5fr); gap:12px; min-height:0; }
+  .pane { background:#20243a; border-radius:12px; padding:10px; min-width:0; display:flex; flex-direction:column; }
+  #vehicleList { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; }
+  .veh { position:relative; display:flex; flex-direction:column; gap:3px; background:#262a3d; border-radius:10px; padding:6px 8px 8px; border:2px solid transparent; outline:none; }
+  .veh:hover, .veh:focus-visible, .up:hover, .up:focus-visible { border-color:#4a5070; }
+  .veh img { width:100%; height:clamp(46px, 8.6vh, 104px); object-fit:contain; border-radius:7px;
+    background:radial-gradient(ellipse at 50% 85%, #3b4262 0, #2a2f47 55%, #232740 100%); }
+  .veh .nm { font-size:13px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .veh .st { font-size:11px; line-height:1.3; opacity:.8; min-height:2.6em; }
+  .veh button, .veh .badge { margin-top:auto; }
+  .veh.own { border-color:#3a4060; }
+  .veh.drive { border-color:var(--green); background:#22352f; }
+  .badge { font-size:12px; font-weight:800; text-align:center; border-radius:8px; padding:5px 8px; }
+  .drive .badge { background:var(--green); color:var(--ink); }
+  .veh .tag { position:absolute; top:10px; left:12px; font-size:10px; font-weight:800; background:rgba(15,18,28,.75); border-radius:6px; padding:1px 6px; }
+  .drive .tag { color:var(--green); }
+  .veh .tag.need { color:var(--yellow); } .veh .tag.short { color:var(--red); }
+  #garageShop { display:flex; flex-direction:column; gap:5px; flex:1; }
+  .up { flex:1; display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:2px 10px; background:#262a3d;
+    border-radius:9px; padding:3px 6px 3px 12px; border:2px solid transparent; outline:none; min-height:36px; }
+  .up .nm { font-size:14px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .up .nm small { font-size:12px; font-weight:500; opacity:.75; margin-left:6px; }
+  .up.max .nm { opacity:.75; }
+  .pips { display:inline-flex; gap:3px; margin-left:8px; vertical-align:middle; }
+  .pips i { width:9px; height:9px; border-radius:50%; background:#3d4360; }
+  .pips i.on { background:var(--yellow); }
+  .up .badge { background:#33384d; color:var(--green); }
+  /* bulle d'aide des Upgrades et Vehicles (survol ou focus clavier), gardée dans l'écran par placeTip() */
+  #tip { position:fixed; z-index:50; display:none; width:300px; max-width:calc(100vw - 16px); background:#10121b; color:#fff;
+    border:1px solid #3a4060; border-top:3px solid var(--yellow); border-radius:10px; padding:10px 12px; font-size:13px; line-height:1.45;
+    box-shadow:0 10px 30px rgba(0,0,0,.55); pointer-events:none; text-align:left; }
+  #tip.show { display:block; }
+  #tip b { color:var(--yellow); font-size:14px; }
+  #tip p { margin:4px 0 0; opacity:.92; }
+  #tip ul { list-style:none; margin:6px 0 0; }
+  #tip li { opacity:.75; padding-left:16px; position:relative; }
+  #tip li::before { content:'○'; position:absolute; left:0; }
+  #tip li.on { opacity:1; color:var(--green); } #tip li.on::before { content:'✓'; }
+  #tip .req { color:var(--yellow); }
+  #tip .short { color:var(--red); }
+  @media (max-width:900px) { .panes { grid-template-columns:1fr; } #vehicleList { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
 </style>
 <script type="importmap">
   { "imports": {
@@ -95,6 +204,8 @@
 </script>
 <!-- Données de la ville (générées par tools/build_city.py). city.js permet d'ouvrir le jeu en file:// -->
 <script src="city.js"></script>
+<!-- Règles pures (testées sous Node, voir CLAUDE.md § Testing) -->
+<script src="rules.js"></script>
 <!-- Textures et taxi 3D en base64 (générés par tools/models/optimize_taxi.py) : indispensables en file:// -->
 <script src="assets/textures/textures.js" defer></script>
 <script src="assets/models/taxi.js" defer></script>
@@ -104,36 +215,55 @@
 
 <!-- HUD -->
 <div id="status" class="hud">Cherche un client<small>—</small></div>
-<div id="timerBox" class="hud"><div id="timer">60.0</div><div id="timerBar"><div id="timerFill"></div></div></div>
+<div id="timerBox" class="hud"></div>
 <div id="money" class="hud">0 Dhs<small>0 course</small></div>
 <div id="speed" class="hud">0 <span>km/h</span></div>
 <div id="radio" class="hud off">📻 Radio éteinte<small>R : allumer · T : changer</small></div>
+<div id="damage" class="hud" aria-label="Dégâts du taxi"><div><ul></ul>
+  <!-- taxi vu de dessus, avant en haut : capot = Engine, roues avant = Steering, coffre = Brakes, contour = Body -->
+  <svg class="car" viewBox="0 0 40 70" aria-hidden="true">
+    <rect data-part="steering" x="1" y="12" width="6" height="12" rx="2"/><rect data-part="steering" x="33" y="12" width="6" height="12" rx="2"/>
+    <rect x="1" y="47" width="6" height="12" rx="2" fill="#15161b"/><rect x="33" y="47" width="6" height="12" rx="2" fill="#15161b"/>
+    <rect x="5" y="2" width="30" height="66" rx="10" fill="#2c2f3a"/>
+    <path data-part="engine" d="M8 21V13Q8 5 20 5Q32 5 32 13V21Z"/>
+    <path d="M9 24H31L28.5 31H11.5Z M11.5 47H28.5L31 52H9Z" fill="#9cc4e8"/>
+    <rect x="11.5" y="32" width="17" height="14" rx="2" fill="#454a59"/><rect x="16" y="36.5" width="8" height="4" rx="1" fill="#e8e8e8"/>
+    <path data-part="brakes" d="M8 54H32V58Q32 65 20 65Q8 65 8 58Z"/>
+    <rect data-part="body" x="5" y="2" width="30" height="66" rx="10"/>
+  </svg></div></div>
 <div id="hint" class="hud"><span id="hintText">Arrête-toi dans la zone</span><div id="hintBar"><div id="hintFill"></div></div></div>
+<div id="horn" class="hud" title="Klaxon (Espace)">📯<small>Espace</small></div>
 <canvas id="minimap" class="hud"></canvas>
 <div id="attrib">© OpenStreetMap contributors</div>
 <div id="flash"></div>
+<div id="streaks"></div>
 
 <!-- Écran titre -->
 <div id="titleScreen" class="screen show">
   <div class="card">
     <h1>TAXI <span>N'AIT BAHA</span></h1>
     <p class="sub">Roule dans les vraies rues d'Aït Baha : récupère les clients, dépose-les à temps et gagne un maximum d'argent.</p>
+    <div class="howto">
     <div class="rules">
-      🚕 Balade-toi librement : des clients te font signe au fil de la route. Prends-les… ou pas.<br>
-      ⏱ Le chrono démarre quand le client monte (<b>60 s maximum</b>) : arrive trop tard et c'est fini.<br>
-      💥 Touche un bâtiment ou tombe dans l'oued et c'est fini (passe par le pont).<br>
-      🟢 Arrête-toi dans la zone verte pour faire monter le client,<br>
-      🟡 puis dans la zone jaune pour le déposer. Vite = pourboire !<br>
-      🏜 Hors des routes, le taxi ne dépasse pas 20 km/h.
+      ⏱ Le chrono démarre quand le client monte, selon la distance et les virages — arrive trop tard et c'est fini.<br>
+      💥 Chaque choc abîme un peu le taxi (en bas à droite) : passé 65 %, file au garage ; une pièce à 100 % et c'est fini.<br>
+      🌊 Tombe dans l'oued et c'est fini (passe par le pont).<br>
+      🟢 Des clients attendent un peu partout : arrête-toi dans la colonne de lumière de celui de ton choix pour le faire monter,<br>
+      🏁 puis dans l'anneau à damier, sous la flèche blanche, pour le déposer. Plus c'est rapide, plus le pourboire est gros !<br>
+      🏜 Hors des routes, le taxi avance au ralenti.<br>
+      🔧 Garages (zone bleue, taxi vide) : réparations et améliorations, payées en poche puis à la Banque.<br>
+      🏦 Banques (zone orange) : dépose ton argent, sinon il est perdu à la fin ; +5&nbsp;% d'intérêts à chaque fin de partie.<br>
+      📻 Radio : achète-la au garage, puis <kbd>R</kbd> pour l'allumer, <kbd>T</kbd> pour changer de station.
     </div>
     <div class="keys">
       <span><kbd>Z</kbd>/<kbd>W</kbd> <kbd>↑</kbd></span><span>Accélérer</span>
       <span><kbd>S</kbd> <kbd>↓</kbd></span><span>Freiner / marche arrière</span>
       <span><kbd>Q</kbd>/<kbd>A</kbd> <kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd></span><span>Tourner</span>
-      <span><kbd>Espace</kbd></span><span>Frein à main</span>
-      <span><kbd>R</kbd></span><span>Radio : allumer / éteindre</span>
-      <span><kbd>T</kbd></span><span>Radio : changer de station</span>
+      <span><kbd>Espace</kbd></span><span>Klaxon</span>
+      <span><kbd>R</kbd> / <kbd>T</kbd></span><span>Radio : allumer / changer de station (Upgrade Radio)</span>
       <span><kbd>Échap</kbd></span><span>Pause</span>
+      <span><kbd>M</kbd> / clic minimap</span><span>Grande carte des clients</span>
+    </div>
     </div>
     <div class="profile">
       <label for="playerName">Ton nom de chauffeur</label>
@@ -153,6 +283,49 @@
   <div class="card"><h2>Pause</h2><p class="sub">Appuie sur <kbd>Échap</kbd> pour reprendre.</p><button id="resumeBtn">Reprendre</button></div>
 </div>
 
+<!-- Grande carte (M ou clic sur la minimap) : le jeu est en pause -->
+<div id="mapScreen" class="screen">
+  <div class="card">
+    <canvas id="bigMap"></canvas>
+    <div id="mapSide">
+      <h2>Clients</h2>
+      <ol id="mapList"></ol>
+      <button id="mapClose">Reprendre</button>
+    </div>
+  </div>
+</div>
+
+<!-- Garage (jeu en pause) -->
+<div id="garageScreen" class="screen">
+  <div class="card">
+    <div class="ghead">
+      <h2>🔧 Garage</h2>
+      <div class="purse"><span>En poche<b id="garageMoney">0 Dhs</b></span><span>Banque<b id="garageBank">0 Dhs</b></span><span>Stars<b id="garageStars">0 ⭐</b></span></div>
+      <small>Payé en poche d'abord, puis à la Banque</small>
+      <button id="garageLeave">Repartir</button>
+    </div>
+    <div class="shop">
+      <div class="repairs"><h3>Réparations</h3><div id="repairList"></div></div>
+      <div class="panes">
+        <section class="pane"><h3>Véhicules</h3><div id="vehicleList"></div></section>
+        <section class="pane"><h3>Améliorations</h3><div id="garageShop"></div></section>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<!-- Banque (jeu en pause) -->
+<div id="bankScreen" class="screen">
+  <div class="card">
+    <h2>🏦 Banque</h2>
+    <p class="sub">En poche : <b id="bankCash">0 Dhs</b> · À la Banque : <b id="bankBalance">0 Dhs</b><br>
+      L'argent qui n'est pas déposé est perdu à la fin du Run.</p>
+    <label class="deposit">Déposer : <b id="depositAmt">0 Dhs</b> <input type="range" id="depositRange" min="0" step="1"></label>
+    <button id="depositBtn">Déposer</button> <button id="bankLeave">Repartir</button>
+  </div>
+</div>
+
 <!-- Fin de partie -->
 <div id="endScreen" class="screen">
   <div class="card">
@@ -161,7 +334,9 @@
     <div class="stats">
       <div><b id="endMoney">0 Dhs</b>Gagné cette partie</div>
       <div><b id="endRides">0</b>Courses</div>
-      <div><b id="endWallet">0 Dhs</b>Portefeuille</div>
+      <div><b id="endBest">0 Dhs</b>Record</div>
+      <div><b id="endLost">0 Dhs</b>Perdu</div>
+      <div><b id="endBank">0 Dhs</b>Banque<br><small id="endInterest"></small></div>
     </div>
     <div class="newbest" id="newBest">🏆 Nouveau record de partie !</div>
     <div class="best" id="endSaved"></div>
@@ -178,36 +353,28 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 /* ============================================================
    CONSTANTES (réglage du gameplay)
    ============================================================ */
+// #31 : vitesses × GS, accélérations × GS² (même freinage en mètres), taux par seconde × GS (mêmes virages, même courbe d'accélération)
+const GS = Rules.GAME_SPEED;
 const CFG = {
-  MAX_SPEED: 17,      // m/s (~61 km/h)
-  OFFROAD_SPEED: 20 / 3.6, // m/s max hors route (sable / terre) : 20 km/h
-  MAX_REV: 6,
-  ACCEL: 13,
-  BRAKE: 26,
-  FRICTION: 0.55,
-  COAST: 0.8,
-  TURN_RATE: 2.3,
-  HANDBRAKE_DRAG: 1.8,
-  HANDBRAKE_TURN: 1.6,
+  MAX_SPEED: 17 * GS,      // m/s (~61 km/h × GS)
+  OFFROAD_SPEED: 7 * GS,   // m/s max hors route (sable / terre)
+  MAX_REV: 6 * GS,
+  ACCEL: 13 * GS * GS,
+  BRAKE: 26 * GS * GS,
+  FRICTION: 0.55 * GS,
+  COAST: 0.8 * GS,
+  TURN_RATE: 2.3 * GS,
   CAR_W: 1.7, CAR_L: 3.4,
 
   ZONE_R: 4.2,
-  STOP_SPEED: 2,
+  STOP_SPEED: 2 * GS,
   BOARD_TIME: 1.0,
   DROP_TIME: 0.6,
 
-  GRAVITY_FACTOR: 4,  // effet de pente arcade : la montée freine, la descente accélère
-  RIDE_MAX: 60,       // chrono d'une course (à partir de la montée du client) : jamais plus de 60 s
-  RIDE_MIN: 15,
-  // balade libre : des clients font signe au fil de la route, on les prend… ou pas
-  REQ_MAX: 3,             // clients qui attendent en même temps, au plus
-  REQ_EVERY: [7, 15],     // s entre deux nouvelles demandes
-  REQ_FIRST: 2,           // s avant la première demande (début de partie, après une dépose)
-  REQ_TTL: 90,            // s : au-delà, le client renonce (sauf si le taxi arrive)
-  REQ_FAR: 420,           // m : taxi trop loin, le client renonce
-  FAST_BONUS_RATIO: 0.35,
-  FARE_MIN: 6, FARE_MAX: 25,      // prix d'une course en Dhs, selon la distance par les rues
-  FARE_D0: 150, FARE_D1: 550,     // m : prix mini jusqu'à 150 m, maxi à partir de 550 m
+  GRAVITY_FACTOR: 4 * GS * GS,  // effet de pente arcade : la montée freine, la descente accélère
+  RIDE_MIN: 15,       // chrono minimum (s) d'un Ride très court
+  MIN_TRIP: 150,      // distance visée à vol d'oiseau entre prise en charge et dépose (m)
+  MAX_TRIP: 600,      // distance max par les rues entre prise en charge et dépose (m)
   SPAWN_STEP: 20,     // un point de prise en charge tous les 20 m de rue
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1377,18 +1544,18 @@ function buildCityFromData(data, scene) {
     console.info(`[arbres] ${pos.length} arbres (${data.trees ? data.trees.length : 0} OSM)`);
   }
 
-  // test "le rectangle du taxi touche-t-il un bâtiment (ou l'eau) ?"
-  function hitsCollider(x, z, heading, hw, hl) {
+  // test "le rectangle du taxi touche-t-il un bâtiment (ou l'eau) ?" ; si out est donné, il reçoit le point de contact
+  function hitsCollider(x, z, heading, hw, hl, out) {
     const fx = Math.sin(heading), fz = Math.cos(heading), rx = fz, rz = -fx;
     const probe = [];
     for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [1, 0], [-1, 0], [0, 1], [0, -1]])
       probe.push([x + fx * hl * a + rx * hw * b, z + fz * hl * a + rz * hw * b]);
     for (const c of colliders.query(x, z, hl + 1)) {
       if (x + hl < c.minX || x - hl > c.maxX || z + hl < c.minZ || z - hl > c.maxZ) continue;
-      for (const [px, pz] of probe) if (pointInPoly(px, pz, c.poly)) return c;
+      for (const [px, pz] of probe) if (pointInPoly(px, pz, c.poly)) { if (out) { out.x = px; out.z = pz; } return c; }
       for (const [vx, vz] of c.poly) {
         const dx = vx - x, dz = vz - z;
-        if (Math.abs(dx * fx + dz * fz) <= hl && Math.abs(dx * rx + dz * rz) <= hw) return c;
+        if (Math.abs(dx * fx + dz * fz) <= hl && Math.abs(dx * rx + dz * rz) <= hw) { if (out) { out.x = vx; out.z = vz; } return c; }
       }
     }
     return null; // sinon : l'obstacle touché ({ water: true } pour la rivière)
@@ -1594,10 +1761,89 @@ function buildTaxi() {
   return g;
 }
 
+// #23 : les autres Vehicles en boîtes, comme le taxi (aucun fichier à charger : le jeu doit marcher en file://) ;
+// avant = +z, roues posées en y = 0. L'encombrement (collisions) est mesuré sur le modèle (applyVehicle)
+function buildVehicle(id) {
+  if (id === 'taxi') return buildTaxi();
+  const g = new THREE.Group(), mats = {};
+  g.userData.wheels = []; g.userData.frontWheels = [];
+  const box = (w, h, l, color, x, y, z) => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mats[color] || (mats[color] = new THREE.MeshLambertMaterial({ color })));
+    o.position.set(x, y, z); o.castShadow = true; g.add(o); return o;
+  };
+  const wheel = (r, x, z) => {
+    const pivot = new THREE.Group(); pivot.position.set(x, r, z); g.add(pivot);
+    const geo = new THREE.CylinderGeometry(r, r, 0.25, 12); geo.rotateZ(Math.PI / 2);
+    const w = new THREE.Mesh(geo, mats.wheel || (mats.wheel = new THREE.MeshLambertMaterial({ color: 0x23262e })));
+    w.castShadow = true; pivot.add(w); g.userData.wheels.push(w);
+    if (z > 0) g.userData.frontWheels.push(pivot);
+  };
+  const legs = (w, l, h, color) => { for (const x of [-w, w]) for (const z of [-l, l]) box(0.18, h, 0.18, color, x, h / 2, z); };
+  const vehicleMesh = (w, l, h, color, glassH = 0.5) => {   // berline / fourgon : caisse, vitres, phares, 4 roues
+    box(w, h, l, color, 0, 0.35 + h / 2, 0);
+    box(w - 0.1, glassH, l * 0.5, 0x6fa8d6, 0, 0.35 + h + glassH / 2, -l * 0.08);
+    box(w - 0.08, 0.08, l * 0.5 + 0.02, color, 0, 0.35 + h + glassH + 0.04, -l * 0.08);
+    for (const x of [-w * 0.32, w * 0.32]) { box(0.3, 0.15, 0.05, 0xfffbe0, x, 0.55, l / 2 + 0.01); box(0.3, 0.13, 0.05, 0xff3030, x, 0.55, -l / 2 - 0.01); }
+    for (const x of [-w / 2 + 0.05, w / 2 - 0.05]) for (const z of [l * 0.32, -l * 0.32]) wheel(0.36, x, z);
+  };
+  ({
+    tuktuk() {   // cabine verte à 3 roues, toit noir sur montants
+      box(1.3, 0.55, 2.4, 0x2e9e5b, 0, 0.6, -0.1);
+      box(1.35, 0.06, 2.0, 0x1b1d24, 0, 1.85, -0.25);
+      for (const x of [-0.6, 0.6]) for (const z of [0.7, -1.2]) box(0.06, 1.0, 0.06, 0x1b1d24, x, 1.35, z);
+      box(1.1, 0.5, 0.05, 0x6fa8d6, 0, 1.25, 0.75);
+      box(0.4, 0.15, 0.05, 0xfffbe0, 0, 0.75, 1.11);
+      wheel(0.3, 0, 0.9); wheel(0.3, -0.62, -0.8); wheel(0.3, 0.62, -0.8);
+    },
+    grandTaxi() { vehicleMesh(1.85, 4.7, 0.6, 0xe8dcc0); box(0.7, 0.22, 0.3, 0x2c6fbf, 0, 1.6, -0.3); },
+    donkey() {   // âne gris devant une charrette en bois à 2 grandes roues
+      box(1.5, 0.35, 1.8, 0x8a5a33, 0, 0.75, -0.9); box(1.5, 0.3, 0.06, 0x8a5a33, 0, 1.05, -1.8);
+      wheel(0.5, -0.82, -0.9); wheel(0.5, 0.82, -0.9);
+      for (const x of [-0.35, 0.35]) box(0.07, 0.07, 1.4, 0x6b4426, x, 0.85, 0.6);
+      box(0.5, 0.55, 1.1, 0x8c8c8c, 0, 1.0, 0.8); legs(0.17, 0.4, 0.75, 0x6e6e6e);
+      box(0.3, 0.5, 0.3, 0x8c8c8c, 0, 1.45, 1.35); box(0.26, 0.26, 0.45, 0x8c8c8c, 0, 1.6, 1.6);
+      for (const x of [-0.1, 0.1]) box(0.07, 0.35, 0.07, 0x6e6e6e, x, 1.9, 1.4);
+    },
+    moped() {   // mobylette rouge + side-car à droite
+      box(0.25, 0.4, 1.6, 0xc0392b, -0.35, 0.6, 0); box(0.45, 0.12, 0.6, 0x1b1d24, -0.35, 0.88, -0.2);
+      box(0.6, 0.06, 0.06, 0x23262e, -0.35, 1.2, 0.65); box(0.06, 0.45, 0.06, 0x23262e, -0.35, 0.95, 0.7);
+      wheel(0.3, -0.35, 0.65); wheel(0.3, -0.35, -0.65);
+      box(0.75, 0.45, 1.4, 0xd9d0b8, 0.35, 0.55, 0); box(0.6, 0.08, 0.8, 0x6b4426, 0.35, 0.8, -0.15); wheel(0.25, 0.7, 0);
+    },
+    camel() {   // chameau : pattes, bosse, selle, long cou
+      legs(0.3, 0.75, 1.3, 0xb8894e);
+      box(0.8, 0.8, 2.0, 0xc89b5c, 0, 1.7, 0); box(0.6, 0.5, 0.8, 0xc89b5c, 0, 2.3, -0.1);
+      box(0.6, 0.12, 0.7, 0xb03030, 0, 2.15, -0.75);
+      box(0.3, 0.9, 0.3, 0xc89b5c, 0, 2.25, 1.15); box(0.3, 0.3, 0.6, 0xc89b5c, 0, 2.7, 1.35);
+    },
+    minibus() { vehicleMesh(2.3, 6.2, 1.2, 0xf2f2f2, 0.55); box(2.32, 0.2, 6.22, 0x2c6fbf, 0, 1.1, 0); },
+    iceCream() {   // fourgon blanc, bande rose, cornet sur le toit
+      vehicleMesh(2.0, 4.6, 1.1, 0xfafafa, 0.5); box(2.02, 0.25, 4.62, 0xff7eb6, 0, 1.0, 0);
+      box(0.35, 0.5, 0.35, 0xe0a050, 0, 2.25, -0.5); box(0.5, 0.35, 0.5, 0xffd6e8, 0, 2.65, -0.5);
+    },
+    ambulance() {   // fourgon blanc, bande rouge, rampe de gyrophares bleus
+      vehicleMesh(2.0, 4.8, 1.1, 0xf4f4f4, 0.5); box(2.02, 0.22, 4.82, 0xd62828, 0, 1.0, 0);
+      box(1.2, 0.15, 0.3, 0x2f6fff, 0, 2.08, 0.6);
+    },
+    rally() {   // basse, bleue à bande blanche, aileron
+      vehicleMesh(1.85, 4.2, 0.45, 0x1f5fbf, 0.4); box(0.35, 0.47, 4.22, 0xffffff, 0, 0.58, 0);
+      box(1.7, 0.06, 0.35, 0x1b1d24, 0, 1.35, -1.95); for (const x of [-0.6, 0.6]) box(0.06, 0.4, 0.06, 0x1b1d24, x, 1.12, -1.95);
+    },
+    trolley() {   // caddie : panier gris, poignée rouge, 4 petites roulettes
+      box(0.75, 0.6, 1.1, 0xb7bcc4, 0, 0.75, 0.05); box(0.65, 0.04, 1.0, 0x8a9099, 0, 0.47, 0.05);
+      box(0.75, 0.06, 0.06, 0xd62828, 0, 1.15, -0.6); for (const x of [-0.35, 0.35]) box(0.05, 0.55, 0.05, 0x8a9099, x, 0.2, 0);
+      for (const x of [-0.3, 0.3]) for (const z of [0.45, -0.4]) wheel(0.1, x, z);
+    },
+  })[id]();
+  return g;
+}
+
 const taxi = { pos: new THREE.Vector3(), heading: 0, speed: 0, steer: 0, onRoad: true, pitch: 0, roll: 0, body: buildTaxi(), root: new THREE.Group(),
+  cut: 0, balk: 0, braking: false, brakePull: 0, wob: 0, wobT: 0,   // effets aléatoires des Damage en rouge (#27)
   halfW: CFG.CAR_W / 2, halfL: CFG.CAR_L / 2, camBack: 9, camUp: 4.6 };
 
-// Taxi 3D (Higgsfield, SAM 3D) : remplace le taxi en boîtes ; en cas d'échec on garde les boîtes
+// Taxi 3D (Higgsfield, SAM 3D) : remplace le petit taxi en boîtes ; en cas d'échec on garde les boîtes
+let taxiGLB = null;
 const TAXI_LENGTH = 4.4;
 async function loadTaxiModel() {
   try {
@@ -1627,13 +1873,10 @@ async function loadTaxiModel() {
     const body = new THREE.Group();
     body.add(model);
     body.userData.wheels = []; body.userData.frontWheels = [];
-    taxi.root.remove(taxi.body);
-    taxi.body = body;
-    taxi.root.add(body);
     const fin = box.getSize(new THREE.Vector3());
-    taxi.halfL = fin.z / 2;
-    taxi.halfW = Math.min(fin.x, 2.0) / 2;   // rétroviseurs exclus de la collision
-    taxi.camBack = 11; taxi.camUp = 5.4;
+    body.userData.size = [Math.min(fin.x, 2.0), fin.z];   // rétroviseurs exclus de la collision
+    taxiGLB = body;   // le petit taxi (#23) : remplace les boîtes seulement s'il est conduit
+    if (save.vehicle === 'taxi') applyVehicle();
     console.info(`[taxi] modèle 3D chargé : ${fin.x.toFixed(2)} × ${fin.y.toFixed(2)} × ${fin.z.toFixed(2)} m`);
     return true;
   } catch (e) {
@@ -1650,38 +1893,85 @@ addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement) return;        // saisie du nom : les touches ne pilotent pas le taxi
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.code === 'Escape' && !e.repeat) togglePause();
+  if (e.code === 'Space' && !e.repeat && game.state === 'play') honk();   // l'Espace qui lance la partie arrive en 'title' : pas de klaxon
+  if (e.code === 'KeyM' && !e.repeat) toggleMap();
   keys[e.code] = true;
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (game.state === 'play') togglePause(); });
 
 let city = null; // résultat de buildCityFromData
+const _hitAt = { x: 0, z: 0 }; // point de contact du dernier choc contre un bâtiment
+
+// #27 : fumée du capot dès qu'Engine ou Body est jaune (≥ 40 %), plus dense avec les Damage, noire en rouge ;
+// bouffées = sprites (texture dessinée sur un canvas) qui montent, grossissent et s'estompent
+const smokePuffs = (() => {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = 64;
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0.3, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const map = new THREE.CanvasTexture(c);
+  return Array.from({ length: 30 }, () => {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }));
+    s.visible = false; s.userData.life = 0; scene.add(s);
+    return s;
+  });
+})();
+let smokeAcc = 0, smokeNext = 0;
+function updateSmoke(dt) {
+  const pct = Math.max(game.damage.engine, game.damage.body);
+  smokeAcc += pct >= 40 ? dt * pct / 6 : 0;   // ~7 bouffées/s à 40 %, ~17 à 100 %
+  for (; smokeAcc >= 1; smokeAcc--) {
+    const s = smokePuffs[smokeNext++ % smokePuffs.length], d = taxi.halfL * 0.7;
+    s.position.set(taxi.pos.x + Math.sin(taxi.heading) * d, taxi.root.position.y + 1.8, taxi.pos.z + Math.cos(taxi.heading) * d);
+    s.material.color.setScalar(pct >= 75 ? 0.08 : 0.5);
+    // suit le Vehicle (sinon la bouffée reste sur place et le Vehicle recule la caméra dedans)
+    s.userData.vx = Math.sin(taxi.heading) * taxi.speed; s.userData.vz = Math.cos(taxi.heading) * taxi.speed;
+    s.userData.life = 1; s.visible = true;
+  }
+  for (const s of smokePuffs) {
+    if (!s.visible) continue;
+    const u = s.userData;
+    if ((u.life -= dt / 1.6) <= 0) { s.visible = false; continue; }
+    s.position.x += u.vx * dt; s.position.z += u.vz * dt; s.position.y += dt * 1.6;
+    s.scale.setScalar(1.5 + (1 - u.life) * 3);
+    // s'efface près de la caméra : jamais de fumée plein écran, même avec un petit Vehicle (caméra proche)
+    s.material.opacity = Math.min(1, u.life * 1.3, Math.max(0, (s.position.distanceTo(camera.position) - s.scale.x) / 3));
+  }
+}
 
 function updateTaxi(dt) {
   const up = keys.KeyW || keys.ArrowUp, down = keys.KeyS || keys.ArrowDown;
   const left = keys.KeyA || keys.ArrowLeft, right = keys.KeyD || keys.ArrowRight;
-  const hb = keys.Space;
 
-  taxi.px = taxi.pos.x; taxi.pz = taxi.pos.z; // position avant ce pas : un piéton touché y renvoie le taxi
+  taxi.px = taxi.pos.x; taxi.pz = taxi.pos.z; taxi.ph = taxi.heading; // pose avant ce pas : un piéton ou un bâtiment touché y renvoie le taxi
   const nr = city.nearestRoad(taxi.pos.x, taxi.pos.z, 12);
   taxi.onRoad = !!nr && nr.edgeDist < 0.6;
   // revêtement sous le taxi : route principale / rue / piste ; hors route = réglages piste + ralentissement hors route
   const feel = SURFACE_FEEL[taxi.onRoad ? nr.seg.road._cls : R_TRACK];
   taxi.shake = feel.shake;
-  const vmax = taxi.onRoad ? CFG.MAX_SPEED * feel.speed : CFG.OFFROAD_SPEED;
-
-  // plafond de vitesse : hors route, le sable ramène vite à 20 km/h, et on ne peut plus repasser au-dessus
-  const vcap = taxi.onRoad ? CFG.MAX_SPEED
-    : Math.max(vmax, taxi.speed - Math.max((taxi.speed - vmax) * 3, 2) * dt);
+  const dmg = game.damage, boost = upgradeFx, hurt = Rules.damageDrive(dmg);   // #27 : effet de chaque Part abîmée
+  // Upgrades : Moteur = vitesse max sur route ; Pneus = moins ralenti sur piste et hors route
+  const rough = !taxi.onRoad || nr.seg.road._cls === R_TRACK;
+  const vmax = Rules.topSpeed(CFG.MAX_SPEED * boost.speed, CFG.OFFROAD_SPEED, taxi.onRoad ? feel.speed : null, rough, boost) * hurt.speed;
+  // Engine en rouge : coupures de puissance aléatoires
+  taxi.cut = taxi.cut > 0 ? taxi.cut - dt : Rules.powerCut(dmg.engine, Math.random(), dt);
+  // charrette à âne (#23) : l'âne refuse parfois d'avancer 2 s et s'arrête
+  if (taxi.balk > 0) taxi.balk -= dt;
+  else if (boost.balk && Math.abs(taxi.speed) > 1 && (taxi.balk = Rules.balk(Math.random(), dt))) floatText('🫏 Hi-han !', 'L\'âne refuse d\'avancer', 'bad');
 
   let acc = 0;
-  if (up) acc += CFG.ACCEL;
-  if (down) acc -= taxi.speed > 0.5 ? CFG.BRAKE : CFG.ACCEL * 0.7;
+  if (up && !(taxi.cut > 0) && !(taxi.balk > 0)) acc += CFG.ACCEL * hurt.accel;
+  if (taxi.balk > 0) taxi.speed *= 1 - Math.min(1, 3 * dt);
+  const braking = down && taxi.speed > 0.5;
+  if (braking && !taxi.braking) taxi.brakePull = Rules.brakePull(dmg.brakes, Math.random());   // Brakes en rouge : côté tiré à chaque coup de frein
+  taxi.braking = braking;
+  if (down) acc -= braking ? CFG.BRAKE * hurt.brake : CFG.ACCEL * 0.7 * hurt.reverse;
   taxi.speed += acc * dt;
   taxi.speed *= 1 - CFG.FRICTION * dt;
   if (!up && !down) taxi.speed *= 1 - CFG.COAST * dt;
-  if (hb) taxi.speed *= 1 - CFG.HANDBRAKE_DRAG * dt;
-  if (taxi.speed > vmax) taxi.speed -= (taxi.speed - vmax) * Math.min(1, 3 * dt); // le sable freine
+  if (taxi.speed > vmax) taxi.speed -= (taxi.speed - vmax) * Math.min(1, 3 * GS * dt); // le sable freine
   // pente : on échantillonne le sol 1,5 m devant / derrière / à gauche / à droite
   const fx0 = Math.sin(taxi.heading), fz0 = Math.cos(taxi.heading), lx = fz0, lz = -fx0;
   const gy = (x, z) => city.groundY(x, z, city.nearestRoad(x, z, 8));
@@ -1689,13 +1979,16 @@ function updateTaxi(dt) {
   const hL = gy(taxi.pos.x + lx * 1.5, taxi.pos.z + lz * 1.5), hR = gy(taxi.pos.x - lx * 1.5, taxi.pos.z - lz * 1.5);
   const sinSlope = clamp((hF - hB) / 3, -0.6, 0.6);
   taxi.speed -= CFG.GRAVITY_FACTOR * sinSlope * dt;
-  taxi.speed = clamp(taxi.speed, -CFG.MAX_REV, vcap);
+  taxi.speed = clamp(taxi.speed, -CFG.MAX_REV * hurt.reverse, CFG.MAX_SPEED * boost.speed);
   if (!up && !down && Math.abs(taxi.speed) < 0.15) taxi.speed = 0;
 
-  const steerIn = (left ? 1 : 0) - (right ? 1 : 0);
+  // Steering abîmée : le volant tire d'un côté ; en rouge il vibre à vitesse (nouveau tirage toutes les 0,3 s, lissé par taxi.steer)
+  if ((taxi.wobT -= dt) <= 0) { taxi.wobT = 0.3; taxi.wob = Rules.wobble(dmg.steering, Math.random()); }
+  const steerIn = (left ? 1 : 0) - (right ? 1 : 0) + hurt.pull + taxi.wob * Math.min(1, Math.abs(taxi.speed) / CFG.MAX_SPEED) + (braking ? taxi.brakePull : 0);
   taxi.steer += (steerIn - taxi.steer) * Math.min(1, dt * 10);
-  const f = clamp(taxi.speed / 5, -1, 1);
-  taxi.heading += taxi.steer * CFG.TURN_RATE * feel.grip * (hb ? CFG.HANDBRAKE_TURN : 1) * f * dt;
+  const f = clamp(taxi.speed / (5 * GS), -1, 1);
+  const yaw = taxi.steer * CFG.TURN_RATE * feel.grip * boost.grip * f;   // rad/s
+  taxi.heading += yaw * dt;
 
   taxi.pos.x += Math.sin(taxi.heading) * taxi.speed * dt;
   taxi.pos.z += Math.cos(taxi.heading) * taxi.speed * dt;
@@ -1707,8 +2000,17 @@ function updateTaxi(dt) {
     taxi.speed *= 0.3;
   }
 
-  const hit = city.hitsCollider(taxi.pos.x, taxi.pos.z, taxi.heading, taxi.halfW, taxi.halfL);
-  if (hit) gameOver(hit.water ? 'water' : 'crash');
+  const hit = city.hitsCollider(taxi.pos.x, taxi.pos.z, taxi.heading, taxi.halfW, taxi.halfL, _hitAt);
+  if (hit && hit.water) gameOver('water');
+  else if (hit && !city.hitsCollider(taxi.px, taxi.pz, taxi.ph, taxi.halfW, taxi.halfL)) {
+    // bâtiment : retour à la dernière pose libre et arrêt net, donc un choc = des Damage une seule fois
+    // (si on reste accéléré contre le mur, les nouveaux contacts se font au pas : 0 %).
+    // Pose précédente déjà dans un mur (poussé par une voiture) : on laisse le taxi s'en dégager, sans Damage
+    const side = Rules.impactSide(_hitAt.x - taxi.pos.x, _hitAt.z - taxi.pos.z, taxi.heading, taxi.halfW, taxi.halfL);
+    const kmh = Math.abs(taxi.speed) * 3.6;
+    taxi.pos.x = taxi.px; taxi.pos.z = taxi.pz; taxi.heading = taxi.ph; taxi.speed = 0;
+    damageTaxi(side, kmh);
+  }
 
   // altitude et inclinaison lissées (pas de tremblement)
   const k = 1 - Math.exp(-10 * dt);
@@ -1718,7 +2020,9 @@ function updateTaxi(dt) {
   taxi.root.position.set(taxi.pos.x, taxi.root.position.y + (yTarget - taxi.root.position.y) * Math.min(1, 25 * dt), taxi.pos.z);
   if (Math.abs(yTarget - taxi.root.position.y) > 2) taxi.root.position.y = yTarget;
   taxi.root.rotation.set(taxi.pitch, taxi.heading, taxi.roll);
-  taxi.body.rotation.z = -taxi.steer * f * 0.06 * (hb ? 2 : 1);
+  // tuk-tuk (#23) : penche dans les virages serrés, selon l'accélération latérale (cap × vitesse ; 1 = braquage à fond à la vitesse max)
+  const lat = boost.tilt ? clamp(yaw * Math.abs(taxi.speed) / (CFG.TURN_RATE * CFG.MAX_SPEED), -1, 1) : 0;
+  taxi.body.rotation.z = -taxi.steer * f * 0.06 - lat * 0.3;
   taxi.body.rotation.x = -clamp(acc, -20, 20) * 0.0025;
   taxi.body.position.y = taxi.onRoad ? 0 : Math.sin(performance.now() / 45) * 0.03 * Math.min(1, Math.abs(taxi.speed));
   for (const w of taxi.body.userData.wheels) w.rotation.x += taxi.speed * dt / 0.36;
@@ -1726,74 +2030,133 @@ function updateTaxi(dt) {
 }
 
 /* ============================================================
-   RideManager : client, zones, flèche, paiement, chrono par course
+   RideManager : client, zones, flèche, paiement, chrono par Ride
    ============================================================ */
 function makeMarker(color) {
   const g = new THREE.Group();
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(CFG.ZONE_R, CFG.ZONE_R, 30, 32, 1, true),
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
   beam.position.y = 15;
-  const ring = new THREE.Mesh(new THREE.RingGeometry(CFG.ZONE_R - 0.4, CFG.ZONE_R, 40),
+  const ring = new THREE.Mesh(new THREE.RingGeometry(CFG.ZONE_R - 0.4, CFG.ZONE_R, 40).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
-  ring.rotation.x = -Math.PI / 2; ring.position.y = 0.12;
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(CFG.ZONE_R - 0.4, 40),
+  const disc = new THREE.Mesh(new THREE.RingGeometry(0, CFG.ZONE_R - 0.4, 40, 4).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.18, depthWrite: false }));
-  disc.rotation.x = -Math.PI / 2; disc.position.y = 0.11;
-  g.add(beam, ring, disc);
-  g.userData.beam = beam;
+  ring.renderOrder = disc.renderOrder = 4; // après les routes (renderOrder 1-3, transparentes) : sinon elles le recouvrent
+  // anneau de patience (#24) au-dessus de la zone d'un Client en attente : se vide, du vert au rouge (updatePatience)
+  const patience = new THREE.Mesh(new THREE.RingGeometry(0.6, 0.9, 48),
+    new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide }));   // caché par les bâtiments
+  patience.position.y = 4; patience.renderOrder = 5; patience.visible = false;
+  g.add(beam, ring, disc, patience);
+  Object.assign(g.userData, { beam, ring, disc, patience });
   g.visible = false;
   scene.add(g);
   return g;
 }
-const pickupMarkers = Array.from({ length: CFG.REQ_MAX }, () => makeMarker(0x3ddc84));   // une zone verte par demande
-const destMarker = makeMarker(0xffcc1f);
-
-// client de repli (capsule), seulement si les piétons n'ont pas pu se charger
-function makeCapsule() {
-  const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.8, 4, 10), new THREE.MeshLambertMaterial({ color: 0xe05a7a }));
-  body.position.y = 0.78; body.castShadow = true;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), new THREE.MeshLambertMaterial({ color: 0xc99a70 }));
-  head.position.y = 1.6; head.castShadow = true;
-  g.add(body, head);
-  g.userData.body = body;
-  g.visible = false;
-  scene.add(g);
-  return g;
+// le cercle épouse le relief : posé à plat, son côté amont s'enterrait (dénivelé médian de 0,37 m sur 4,2 m le long des routes)
+function placeMarker(m, x, z) {
+  const y0 = city.heightAt(x, z);
+  m.position.set(x, y0, z);
+  for (const mesh of [m.userData.ring, m.userData.disc]) {
+    const p = mesh.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) p.setY(i, city.heightAt(x + p.getX(i), z + p.getZ(i)) - y0 + 0.15);
+    p.needsUpdate = true;
+    mesh.geometry.computeBoundingSphere();
+  }
+  m.visible = true;
 }
-const capsules = Array.from({ length: CFG.REQ_MAX }, makeCapsule);
-
+const pickupMarkers = [makeMarker(0x3ddc84)];   // une zone verte par Client en attente (cachée = libre)
+const freePickupMarker = () => pickupMarkers.find(m => !m.visible) || pickupMarkers[pickupMarkers.push(makeMarker(0x3ddc84)) - 1];
 const arrowShape = new THREE.Shape();
 arrowShape.moveTo(0, 1.3); arrowShape.lineTo(0.9, 0.1); arrowShape.lineTo(0.35, 0.1); arrowShape.lineTo(0.35, -1.0);
 arrowShape.lineTo(-0.35, -1.0); arrowShape.lineTo(-0.35, 0.1); arrowShape.lineTo(-0.9, 0.1); arrowShape.closePath();
+// Destination (#32) : pas de colonne (la colonne = un Client à prendre, couleur du Tier), un anneau à damier noir et blanc
+// drapé sur le relief (placeMarker) et une grande flèche blanche qui rebondit au-dessus, pointe en bas (animée dans loop)
+const checker = (() => {
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = c.height = 2;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, 2, 2);
+  x.fillStyle = '#111'; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1);
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.NearestFilter; tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(16, 1);   // 32 cases sur le tour, 2 rangées
+  return tex;
+})();
+const destArrowGeo = new THREE.ExtrudeGeometry(arrowShape, { depth: 0.3, bevelEnabled: false }).center().rotateZ(Math.PI).scale(2, 2, 1);
+const destArrowMat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x777777 });   // reste blanche la nuit
+function makeDestMarker() {
+  const g = new THREE.Group();
+  const geo = new THREE.RingGeometry(CFG.ZONE_R - 1.1, CFG.ZONE_R, 64, 1);
+  const uv = geo.attributes.uv;   // u : le tour, v : la largeur (au lieu du plaquage à plat), pour un damier qui suit l'anneau
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, (i % 65) / 64, Math.floor(i / 65));
+  const ring = new THREE.Mesh(geo.rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: checker, transparent: true, side: THREE.DoubleSide }));
+  const disc = new THREE.Mesh(new THREE.RingGeometry(0, CFG.ZONE_R - 1.1, 40, 4).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false }));
+  ring.renderOrder = disc.renderOrder = 4;   // comme makeMarker (d'où transparent) : après les routes
+  const arrow = new THREE.Mesh(destArrowGeo, destArrowMat);
+  g.add(ring, disc, arrow);
+  Object.assign(g.userData, { ring, disc, arrow });
+  g.visible = false;
+  scene.add(g);
+  return g;
+}
+const destMarkers = [makeDestMarker()];   // une destination par Client à bord
+const freeDestMarker = () => destMarkers.find(m => !m.visible) || destMarkers[destMarkers.push(makeDestMarker()) - 1];
+
 const arrowGeo = new THREE.ExtrudeGeometry(arrowShape, { depth: 0.25, bevelEnabled: false });
 arrowGeo.rotateX(Math.PI / 2);
-const arrow = new THREE.Mesh(arrowGeo, new THREE.MeshLambertMaterial({ color: 0x3ddc84, emissive: 0x114422 }));
+const arrow = new THREE.Mesh(arrowGeo, new THREE.MeshLambertMaterial({ color: 0xffcc1f, emissive: 0x443300 }));   // vers la destination
 arrow.castShadow = true; arrow.visible = false;
 scene.add(arrow);
 
 const game = {
-  state: 'loading', // loading | title | play | paused | dying | over
-  money: 0, rides: 0,
-  phase: 'free',    // free : balade, des clients font signe | dropoff : client à bord, chrono lancé
-  requests: [],     // clients qui attendent (une zone verte chacun)
-  reqT: 0,          // s avant la prochaine demande
-  ride: null,       // course en cours (client à bord)
-  timeLeft: 0, timeAllot: 0,
-  hold: 0, dying: 0, shake: 0, reason: '', overAt: 0,
+  state: 'loading', // loading | title | play | paused | dying | over | garage | bank
+  money: 0, rides: 0,   // money : l'argent en poche (0 au départ du Run)
+  hornAura: 0, horn: null,   // Klaxon fou (#33) : s d'aura restantes, Rules.horn du dernier coup
+  earned: 0,            // Score : l'argent gagné pendant le Run, dépôts et achats non déduits
+  waiting: [],   // Clients en attente sur la carte (2 à 8), chacun un Ride de planRide
+  spawnIn: 0,    // s avant le prochain Client en attente (Rules.clientSpawnDelay)
+  aboard: [],    // Clients à bord (Carpool, jusqu'à upgradeFx.seats), le plus pressé d'abord ; chacun a sa barre timeLeft/timeAllot
+  navPick: null, // Client en attente (tête de Group) choisi sur la grande carte (#35) : cible de navigation tant qu'il attend
+  hold: 0, boarding: null, dying: 0, shake: 0, reason: '', overAt: 0,
+  damage: null, // Damage par Part, en % (0 = neuf, 100 = fin du Run) ; gardé d'un Run à l'autre dans save.damage (#25)
 };
+const freshDamage = () => ({ engine: 0, steering: 0, brakes: 0, body: 0 });
+game.damage = freshDamage();
 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const rand = ([a, b]) => a + Math.random() * (b - a);
+// couleur de chaque Tier (Rules.TIERS) : minimap, grande carte, zone 3D du Client ; shiny : arc-en-ciel (tickRainbow)
+const TIER_COLOR = { green: '#3ddc84', yellow: '#ffd23f', red: '#ff4d4d', shiny: '#e46bff' };
+// Clients shiny en arc-en-ciel (#26) : leur teinte fait un tour en 3 s ; r.color, lu par la minimap, la grande carte et
+// le badge de la barre, est mis à jour à chaque image, la zone 3D aussi
+function tickRainbow(t) {
+  const h = (t / 3) % 1, css = `hsl(${Math.round(h * 360)}, 100%, 62%)`;
+  let any = false;
+  for (const list of [game.waiting, game.aboard]) for (const r of list) if (r.tier === 'shiny') {
+    any = true; r.color = css;
+    if (list === game.waiting) for (const m of ['beam', 'ring', 'disc']) r.marker.userData[m].material.color.setHSL(h, 1, 0.62);
+  }
+  if (any && game.state === 'paused' && $('mapScreen').classList.contains('show')) bigMap.draw();   // carte ouverte : jeu en pause
+}
 
-// une demande : un point de prise en charge à 60–320 m du taxi par les rues, loin des autres demandes, et une
-// destination atteignable dans le chrono (distance réelle par les rues / vitesse de référence, 60 s max)
-function planRequest() {
+// trajet de `a` à `b` par les rues (dA, prevA : dijkstra(G, a.links, prevA)) : l'arête de A, les nœuds de Dijkstra,
+// l'arête de B (virages comptés une fois par Ride) -> { path, turns, route, dir } (route : pour la grande carte ;
+// dir : cap du premier tronçon depuis A, spot.heading va de links[0] vers links[1])
+function legInfo(a, b, dA, prevA) {
+  const G = city.graph, xz = v => [G.x[v], G.z[v]];
+  const [end, other] = dA[b.links[0][0]] + b.links[0][1] <= dA[b.links[1][0]] + b.links[1][1] ? [b.links[0][0], b.links[1][0]] : [b.links[1][0], b.links[0][0]];
+  const nodes = Rules.routeNodes(prevA, end);
+  const start = a.links[0][0] === nodes[0] ? a.links[1][0] : a.links[0][0];
+  return { path: spotDist(dA, b), turns: Rules.countTurns([start, ...nodes, other].map(xz)),
+    route: [[a.zone.x, a.zone.z], ...nodes.map(xz), [b.zone.x, b.zone.z]], dir: a.heading + (nodes[0] === a.links[1][0] ? 0 : Math.PI) };
+}
+
+// Le chrono et le Fare de chaque Ride = distance par les rues + virages (Rules.rideTime / Rules.fare)
+// at = { a, tier, taken } : un Client de plus dans un Group (#12), même endroit et même Tier, destination hors `taken`
+function planRide(at) {
   const G = city.graph, spots = city.spawnPoints;
-  const vRef = 7.5 + Math.min(game.rides * 0.3, 4.5);        // le chrono se resserre course après course
-  const minTrip = Math.min(120 + game.rides * 20, 400);      // destinations de plus en plus lointaines (vol d'oiseau)
-  const estimate = d => d / vRef + 4;
+  const tier = at ? at.tier : Rules.rollTier(Math.random(), upgradeFx.shiny), color = TIER_COLOR[tier];
+  const timeFor = (d, turns) => Math.round(Math.max(CFG.RIDE_MIN, Rules.rideTime(d, turns, Rules.TIERS[tier].time, Rules.runTightening(game.rides))));
+  const prevA = new Int32Array(G.x.length);
 
   const src = [];
   for (let v = 0; v < G.x.length; v++) {
@@ -1803,284 +2166,329 @@ function planRequest() {
   if (!src.length) { let bv = 0, bd = Infinity; for (let v = 0; v < G.x.length; v++) { const d = Math.hypot(G.x[v] - taxi.pos.x, G.z[v] - taxi.pos.z); if (d < bd) { bd = d; bv = v; } } src.push([bv, bd]); }
   const dT = dijkstra(G, src);
 
-  const taken = game.requests.map(r => r.a.zone);
-  const cands = shuffle(spots.filter(s => {
-    const d = spotDist(dT, s);
-    return d >= 60 && d <= 320 && flat(s.zone, taxi.pos) >= 50 && taken.every(z => flat(s.zone, z) >= 50);
-  }));
-  const wantPlace = city.destinations.length > 0 && Math.random() < 0.5;   // une course sur deux vers un vrai lieu
-  for (const a of cands.slice(0, 12)) {
-    const dA = dijkstra(G, a.links);
-    const ok = b => b !== a && isFinite(spotDist(dA, b)) && flat(a.zone, b.zone) >= 60 && estimate(spotDist(dA, b)) <= CFG.RIDE_MAX;
+  // un seul Client en attente par zone : les zones vertes ne se chevauchent pas (ni celle du garage)
+  const free = s => [...game.waiting.map(w => w.a), ...places.map(p => p.spot)].every(o => flat(o.zone, s.zone) > 3 * CFG.ZONE_R);
+  let pickups = at ? [at.a] : shuffle(spots.filter(s => { const d = spotDist(dT, s); return d >= 40 && d <= 220 && free(s); }));
+  if (!pickups.length) pickups = spots.filter(s => isFinite(spotDist(dT, s)) && spotDist(dT, s) >= 15 && free(s)).sort((a, b) => spotDist(dT, a) - spotDist(dT, b)).slice(0, 10);
+
+  // un Ride sur deux va vers un vrai lieu d'Aït Baha (pharmacie, café, terminus…)
+  const wantPlace = city.destinations.length > 0 && Math.random() < 0.5;
+  if (wantPlace && !at) { // clients aussi à portée immédiate (>= 20 m) : sinon les lieux du centre sont souvent hors délai
+    const near = spots.filter(s => { const d = spotDist(dT, s); return d >= 20 && d < 40 && free(s); });
+    pickups = pickups.concat(near);
+  }
+  let fallback = null;
+  // pour un lieu réel : on essaie d'abord les clients les plus proches, il reste plus de temps pour le trajet
+  if (wantPlace) pickups = pickups.slice().sort((x, y) => spotDist(dT, x) - spotDist(dT, y));
+  for (const a of pickups.slice(0, wantPlace ? 40 : 12)) {
+    const d1 = spotDist(dT, a);
+    const dA = dijkstra(G, a.links, prevA.fill(-1));
+    const ok = b => b !== a && !(at && at.taken.includes(b)) && isFinite(spotDist(dA, b)) && flat(a.zone, b.zone) >= 60 && spotDist(dA, b) <= CFG.MAX_TRIP;
     const mk = (b, place = null) => {
-      const dist = spotDist(dA, b);
-      return { a, b, place, toA: spotDist(dT, a), dist, straight: flat(a.zone, b.zone), time: Math.round(clamp(estimate(dist), CFG.RIDE_MIN, CFG.RIDE_MAX)) };
+      const { path, turns, route, dir } = legInfo(a, b, dA, prevA);
+      return { a, b, place, toA: d1, straight: flat(a.zone, b.zone), path, turns, time: timeFor(path, turns), route, dir, tier, color };
     };
     if (wantPlace) {
       const places = shuffle(city.destinations.filter(d => ok(d.spot)));
       if (places.length) return mk(places[0].spot, places[0]);
     }
     const dests = shuffle(spots.filter(ok));
-    const pick = dests.find(b => flat(a.zone, b.zone) >= minTrip) || dests.sort((x, y) => flat(a.zone, y.zone) - flat(a.zone, x.zone))[0];
-    if (pick) return mk(pick);
+    const good = dests.find(b => flat(a.zone, b.zone) >= CFG.MIN_TRIP);
+    const pick = good || (fallback ? null : dests.sort((x, y) => flat(a.zone, y.zone) - flat(a.zone, x.zone))[0]);
+    if (good) return mk(good);
+    if (pick) fallback = mk(pick);
   }
-  return null;
+  if (fallback) return fallback;
+  const a = pickups[0] || spots[0], b = spots.find(s => flat(s.zone, a.zone) > 60) || spots[1];
+  const straight = flat(a.zone, b.zone);   // pas de chemin connu : on compte large (2 × vol d'oiseau, sans virage)
+  return { a, b, straight, path: 2 * straight, turns: 0, time: timeFor(2 * straight, 0),
+    route: [[a.zone.x, a.zone.z], [b.zone.x, b.zone.z]], dir: Math.atan2(b.zone.x - a.zone.x, b.zone.z - a.zone.z), tier, color };
 }
 
-function addRequest() {
-  const k = [...Array(CFG.REQ_MAX).keys()].find(i => !game.requests.some(r => r.k === i));
-  if (k === undefined) return;
-  const r = planRequest();
-  if (!r) return;
-  r.k = k; r.ttl = CFG.REQ_TTL; r.d = flat(r.a.zone, taxi.pos);
-  // le client est un des piétons (§5) ; la capsule ne sert que si les piétons n'ont pas pu se charger
-  r.client = peds.list.length ? peds.assignClient(r.a, r.toA) : null;
-  const cap = capsules[k], c = r.a.client;
-  cap.position.set(c.x, city.heightAt(c.x, c.z), c.z);
-  cap.userData.body.material.color.setHSL(Math.random(), 0.6, 0.55);
-  cap.visible = !r.client;
-  pickupMarkers[k].position.set(r.a.zone.x, city.heightAt(r.a.zone.x, r.a.zone.z), r.a.zone.z);
-  pickupMarkers[k].visible = true;
-  game.requests.push(r);
+// un Client de plus attend sur la carte, jusqu'à ce qu'on le prenne ; c'est un des piétons (§5), qui rejoint la zone à pied
+// (sans piétons chargés, la zone verte reste seule)
+// Group (#12) : 2 ou 3 Clients au même endroit (Rules.groupSize, selon les places du taxi), même Tier, une zone verte,
+// chacun sa destination ; r.group = les membres (null pour un Client seul), r.group[0] = celui qui porte l'icône
+function spawnClient() {
+  const r = planRide(), group = [r], n = Rules.groupSize(upgradeFx.seats);
+  while (group.length < n) group.push(planRide({ a: r.a, tier: r.tier, taken: group.map(m => m.b) }));
+  if (n > 1) groupTimes(group);
+  r.marker = freePickupMarker();
+  for (const m of ['beam', 'ring', 'disc']) r.marker.userData[m].material.color.set(r.color);   // zone à la couleur du Tier
+  placeMarker(r.marker, r.a.zone.x, r.a.zone.z);
+  group.forEach((m, k) => {
+    m.group = n > 1 ? group : null;
+    m.marker = r.marker;
+    const p = m.client = peds.list.length ? peds.assignClient(r.a, m.toA) : null;
+    if (p && k) {   // les membres attendent côte à côte le long du trottoir, pas les uns dans les autres
+      const o = (k % 2 ? 0.9 : -0.9), x = p.tx + Math.sin(r.a.heading) * o, z = p.tz + Math.cos(r.a.heading) * o;
+      if (!city.nearCollider(x, z, 0.4)) { p.tx = x; p.tz = z; }
+    }
+    m.waited = 0;
+    game.waiting.push(m);
+  });
 }
 
-// le client renonce (ou un autre taxi l'a pris) : il redevient un simple passant
-function dropRequest(r) {
-  pickupMarkers[r.k].visible = false;
-  capsules[r.k].visible = false;
-  if (r.client) peds.dismiss(r.client);
-  game.requests.splice(game.requests.indexOf(r), 1);
+// patience (#24) : chaque Client (ou Group) en attente a 90 s, shiny 45 s (Rules.patienceLeft) ; à 0, il repart à pied
+// (pas pendant sa propre montée en cours : game.boarding)
+function updatePatience(dt) {
+  for (const r of game.waiting.filter(w => w === groupOf(w)[0])) {
+    const k = Rules.patienceLeft(r.waited += dt, r.tier), P = r.marker.userData.patience;
+    P.visible = true;
+    P.quaternion.copy(camera.quaternion);
+    P.geometry.setDrawRange(0, 6 * Math.ceil(48 * k));
+    P.material.color.setHSL(0.33 * k, 0.9, 0.55);
+    if (k > 0 || game.boarding === r) continue;
+    for (const m of groupOf(r)) {
+      game.waiting.splice(game.waiting.indexOf(m), 1);
+      if (m.client) Object.assign(m.client, { role: 'leaving', tx: m.client.x, tz: m.client.z, hurry: false });
+    }
+    r.marker.visible = P.visible = false;
+    if (r === game.navPick) updateStops();   // le Client choisi (#35) est parti : retour aux destinations à bord
+    const who = r.group ? 'Le groupe' : r.client ? esc(r.client.name) : 'Un client';
+    floatText(`${who} est parti`, `« ${Rules.clientLine('giveUp', Math.random())} »`, 'say');
+  }
+  if (!game.waiting.length && !game.aboard.length) game.spawnIn = 0;   // jamais une carte sans Client
+}
+const groupOf = r => r.group || [r];
+// le Group (ou le Client seul) peut monter : une place libre pour chacun, jamais séparé
+const groupFits = r => Rules.seatFree(game.aboard.length, upgradeFx.seats, groupOf(r).length);
+
+// barres d'un Group : temps de chaque Client jusqu'à son arrêt dans l'ordre de dépose le plus court (Rules.dropOrder),
+// toutes partant de la montée ; les autres ordres sont permis, la marge est le +20 % du Carpool (Rules.carpoolRefill)
+function groupTimes(group) {
+  const G = city.graph, tierF = Rules.TIERS[group[0].tier].time, tight = Rules.runTightening(game.rides);
+  const cost = L => Rules.rideTime(L.path, L.turns, tierF, tight);
+  const between = group.map(p => {
+    const prev = new Int32Array(G.x.length).fill(-1), d = dijkstra(G, p.b.links, prev);
+    return group.map(q => (q === p ? 0 : cost(legInfo(p.b, q.b, d, prev))));
+  });
+  const { arrive } = Rules.dropOrder(group.map(cost), between);
+  group.forEach((m, i) => { m.time = Math.round(Math.max(CFG.RIDE_MIN, arrive[i])); });
+}
+function spawnClients(dt) {
+  game.spawnIn -= dt;
+  while (game.spawnIn <= 0) { spawnClient(); game.spawnIn = Rules.clientSpawnDelay(game.waiting.length, Math.random(), upgradeFx.clients); }
 }
 
-function clearRequests() {
-  for (const r of game.requests.slice()) dropRequest(r);
-}
-
+// montée d'un Client seul ou de tout son Group
 function onBoard(r) {
-  game.requests.splice(game.requests.indexOf(r), 1);
-  pickupMarkers[r.k].visible = false;
-  capsules[r.k].visible = false;
-  clearRequests();                           // les autres clients prendront un autre taxi
-  game.ride = r;
-  game.phase = 'dropoff';
+  // taxi mal orienté à la montée (Rules.headingBonus) : secondes en plus pour tout le Group, × Tier et resserrement ;
+  // premier tronçon = celui du premier déposé (barre la plus courte)
+  const lead = groupOf(r).reduce((x, m) => (m.time < x.time ? m : x));
+  const bonus = Rules.headingBonus(taxi.heading, lead.dir) * Rules.TIERS[r.tier].time * Rules.runTightening(game.rides);
+  for (const m of groupOf(r)) {
+    game.waiting.splice(game.waiting.indexOf(m), 1);
+    game.aboard.push(m);
+    m.timeAllot = m.timeLeft = Math.round(m.time + bonus);   // barre pleine (trajet de ce Client, groupTimes pour un Group), elle file à partir de la montée
+    if (m.client) peds.board(m.client);
+    m.destMarker = freeDestMarker();
+    placeMarker(m.destMarker, m.b.zone.x, m.b.zone.z);
+  }
+  // moins de 2 en attente : remplacé tout de suite ; on quitte les 8 : le compte à rebours reprend
+  game.spawnIn = Math.min(game.spawnIn, Rules.clientSpawnDelay(game.waiting.length, Math.random(), upgradeFx.clients));
   game.hold = 0;
-  game.timeAllot = game.timeLeft = r.time;   // le chrono démarre maintenant
-  if (r.client) peds.board(r.client);
-  const z = r.b.zone;
-  destMarker.position.set(z.x, city.heightAt(z.x, z.z), z.z); destMarker.visible = true;
-  arrow.material.color.set(0xffcc1f); arrow.material.emissive.set(0x443300);
-  minimap.setTarget(r.b, 'dropoff');
-  minimap.others = [];
-  document.body.classList.add('onride');
+  r.marker.visible = false;
+  updateStops();
   flash('#3ddc84', 0.25);
 }
 
-// prix de la course : 6 à 25 Dhs selon la distance par les rues entre le client et sa destination
-function rideFare(r) {
-  const d = isFinite(r.dist) ? r.dist : r.straight * 1.3;
-  const t = clamp((d - CFG.FARE_D0) / (CFG.FARE_D1 - CFG.FARE_D0), 0, 1);
-  return Math.round(CFG.FARE_MIN + t * (CFG.FARE_MAX - CFG.FARE_MIN));
+// ordre des arrêts : le Client le plus pressé d'abord (barre n° 1 = arrêt n° 1 sur la minimap, cible de la flèche) ;
+// une barre de temps par Client à bord sur le HUD (aucune tant que le taxi est vide), remplie par updateHUD
+function updateStops() {
+  game.aboard.sort((p, q) => p.timeLeft - q.timeLeft);
+  // #35 : le Client en attente choisi sur la grande carte passe avant les destinations à bord, jusqu'à sa montée ou son départ
+  if (Rules.navTarget(game.navPick, game.waiting, game.aboard.length) !== 'pickup') game.navPick = null;
+  minimap.setTarget(game.navPick ? [game.navPick.a] : game.aboard.map(r => r.b), game.navPick);
+  ui.timerBox.innerHTML = game.aboard.map((r, i) => `<div class="t"><b style="background:${r.color}">${i + 1}</b><span></span><div class="bar"><i></i></div></div>`).join('');
 }
 
-function onDropoff() {
-  const r = game.ride;
-  const fare = rideFare(r);
-  const fast = game.timeLeft / game.timeAllot >= CFG.FAST_BONUS_RATIO;
-  const bonus = fast ? Math.max(1, Math.round(fare * 0.2)) : 0;     // pourboire : ~20 % du prix
-  earn(fare + bonus, 1);
+function onDropoff(r) {
+  game.aboard.splice(game.aboard.indexOf(r), 1);
+  const others = game.aboard.length;   // Carpool : d'autres Clients restent à bord
+  const { fare, tip } = Rules.dropPay(Rules.fare(r.path, r.turns, Rules.TIERS[r.tier].fare), others, r.timeLeft, r.timeAllot, upgradeFx, game.nearTip);
+  game.nearTip = 0;
+  const stars = Rules.dropStars(r.tier, others);
+  for (const o of game.aboard) o.timeLeft = Rules.carpoolRefill(o.timeLeft, o.timeAllot);
+  if (stars) { save = { ...save, stars: save.stars + stars }; storeSave(save); }   // Stars gardées tout de suite, comme acquises
+  game.money += fare + tip; game.earned += fare + tip;
   game.rides++;
   const where = r.place ? `Arrivé : ${esc(r.place.name)}` : '';
-  floatText(`+${fare + bonus} Dhs`, [where, fast ? `Rapide ! +${bonus} Dhs de pourboire` : ''].filter(Boolean).join('<br>'));
+  floatText(`+${fare + tip} Dhs`, [where, tip ? `+${tip} Dhs de pourboire` : '',
+    [others ? `Covoiturage ×${String(1 + 0.5 * others).replace('.', ',')}` : '', stars ? `+${stars} ⭐` : ''].filter(Boolean).join(' · ')].filter(Boolean).join('<br>'));
   flash('#3ddc84', 0.35);
   if (r.client) peds.release(r.client, r.place);
-  goFree();
-}
-
-// taxi libre : plus de chrono, les demandes reviennent au fil de la balade
-function goFree() {
-  game.ride = null;
-  game.phase = 'free';
   game.hold = 0;
-  game.reqT = CFG.REQ_FIRST;
-  destMarker.visible = false;
-  arrow.visible = false;
-  arrow.material.color.set(0x3ddc84); arrow.material.emissive.set(0x114422);
-  minimap.clearTarget();
-  document.body.classList.remove('onride');
-}
-
-function pointArrow(target) {
-  arrow.visible = true;
-  arrow.position.set(taxi.pos.x, taxi.root.position.y + 3.3 + Math.sin(performance.now() / 200) * 0.15, taxi.pos.z);
-  arrow.rotation.y = Math.atan2(target.x - taxi.pos.x, target.z - taxi.pos.z);
-}
-
-// zone : arrêté dedans pendant `need` s (et le client prêt) -> action
-function holdZone(dist, ready, need, dt, labels) {
-  const inZone = dist < CFG.ZONE_R, stopped = Math.abs(taxi.speed) < CFG.STOP_SPEED;
-  if (inZone && stopped && ready) game.hold += dt; else game.hold = 0;
-  ui.hint.style.visibility = inZone ? 'visible' : 'hidden';
-  ui.hintText.textContent = !stopped ? 'Arrête-toi dans la zone !' : !ready ? labels.wait : labels.go;
-  ui.hintFill.style.width = `${Math.min(1, game.hold / need) * 100}%`;
-  return { inZone, stopped, done: game.hold >= need };
+  r.destMarker.visible = false;
+  updateStops();
 }
 
 function updateRide(dt) {
-  if (game.phase === 'dropoff') { updateDropoff(dt); return; }
+  updatePatience(dt);
+  spawnClients(dt);
+  for (const r of game.aboard) r.timeLeft = Rules.tickRideTime(r.timeLeft, dt, true);
+  if (game.aboard.some(r => r.timeLeft <= 0)) { gameOver('time'); return; }
 
-  // nouvelles demandes au fil de la balade
-  if ((game.reqT -= dt) <= 0) {
-    if (game.requests.length < CFG.REQ_MAX) addRequest();
-    game.reqT = rand(CFG.REQ_EVERY);
-  }
-  for (const r of game.requests.slice()) {
-    r.ttl -= dt;
-    r.d = flat(r.a.zone, taxi.pos);
-    if ((r.ttl <= 0 && r.d > 60) || r.d > CFG.REQ_FAR) dropRequest(r);
-  }
+  // arrêt le plus proche : la destination d'un Client à bord, ou un Client (ou Group) en attente s'il a assez de places
+  const dTo = z => Math.hypot(z.x - taxi.pos.x, z.z - taxi.pos.z);
+  const stops = game.aboard.map(r => ({ r, zone: r.b.zone, drop: true }));
+  for (const r of game.waiting) if (r === groupOf(r)[0] && groupFits(r)) stops.push({ r, zone: r.a.zone, drop: false });
+  const { r, zone: target, drop } = stops.reduce((p, q) => dTo(q.zone) < dTo(p.zone) ? q : p);
+  const dist = dTo(target);
+  const inZone = dist < CFG.ZONE_R;
+  const stopped = Math.abs(taxi.speed) < CFG.STOP_SPEED;
+  const need = drop ? CFG.DROP_TIME : CFG.BOARD_TIME;
+  // dans la zone d'un Group qui n'a pas assez de places : « taxi plein », il ne monte pas (jamais séparé)
+  const full = !inZone && game.waiting.find(w => w.group && w === w.group[0] && !groupFits(w) && dTo(w.a.zone) < CFG.ZONE_R);
 
-  let near = null;
-  for (const r of game.requests) if (!near || r.d < near.d) near = r;
-  if (!near) {
-    ui.hint.style.visibility = 'hidden';
-    game.hold = 0;
-    arrow.visible = false;
-    if (minimap.target) minimap.clearTarget();
-    ui.status.innerHTML = 'Taxi libre<small>Balade-toi : des clients vont te faire signe</small>';
-    return;
-  }
+  // le piéton-client doit être arrivé au bord du trottoir avant de monter (s'il marche encore, il se presse) ;
+  // un Group monte quand tous ses membres sont là
+  const late = drop ? [] : groupOf(r).filter(m => m.client && m.client.role !== 'waiting');
+  const name = !drop && r.group ? `Le groupe (${r.group.length})` : r.client ? esc(r.client.name) : 'Le client';
+  const ready = !late.length;
+  if (inZone && stopped) for (const m of late) m.client.hurry = true;
+  if (inZone && stopped && ready) game.hold += dt; else game.hold = 0;
+  game.boarding = game.hold > 0 && !drop ? r : null;   // seul ce Client (ou Group) attend sans s'en aller
+  ui.hint.style.visibility = inZone || full ? 'visible' : 'hidden';
+  ui.hintText.textContent = full ? `Taxi plein : ${full.group.length} places pour ce groupe`
+    : !stopped ? 'Arrête-toi dans la zone !' : !ready ? `${name} arrive…`
+    : (drop ? `${name} descend…` : `${name} monte…`);
+  ui.hintFill.style.width = `${Math.min(1, game.hold / need) * 100}%`;
+  if (game.hold >= need) { drop ? onDropoff(r) : onBoard(r); return; }
 
-  // le piéton-client doit être arrivé au bord du trottoir avant de monter (s'il marche encore, il se presse)
-  const cl = near.client, name = cl ? esc(cl.name) : 'Le client';
-  const ready = !cl || cl.role === 'waiting';
-  const z = holdZone(near.d, ready, CFG.BOARD_TIME, dt, { wait: `${name} arrive…`, go: `${name} monte…` });
-  if (cl && z.inZone && z.stopped && !ready) cl.hurry = true;
-  if (z.done) { onBoard(near); return; }
+  // flèche et texte : vers le Client choisi sur la grande carte (#35), sinon l'arrêt n° 1 (le plus pressé) ;
+  // rien à viser sinon
+  const first = game.aboard[0], pick = game.navPick, goal = pick ? pick.a.zone : first && first.b.zone;
+  const fz = goal || target, fd = dTo(fz);
+  arrow.visible = !!goal && Rules.navAids(save.upgrades.nav).arrow;
+  arrow.position.set(taxi.pos.x, taxi.root.position.y + 3.3 + Math.sin(performance.now() / 200) * 0.15, taxi.pos.z);
+  // Raccourcis sable : la flèche vise d'abord l'endroit où le tracé quitte la route, puis suit le sable jusqu'à l'arrêt
+  const sr = goal && minimap.routes[0], cut = sr && sr.sand && sr[sr.length - 2];
+  const aim = cut && Math.hypot(cut[0] - taxi.pos.x, cut[1] - taxi.pos.z) > 10 ? { x: cut[0], z: cut[1] } : fz;
+  arrow.rotation.y = Math.atan2(aim.x - taxi.pos.x, aim.z - taxi.pos.z);
 
-  pointArrow(near.a.zone);
-  if (minimap.spot !== near.a) minimap.setTarget(near.a, 'pickup');
-  minimap.others = game.requests.filter(r => r !== near).map(r => r.a.zone);
-  const n = game.requests.length, place = near.place;
-  ui.status.innerHTML = `${n === 1 ? 'Un client te fait' : `${n} clients te font`} signe`
-    + `<small>${cl ? name : 'Client'} à ${Math.round(near.d)} m · zone verte${place ? ` · va à : ${esc(place.name)}` : ''}</small>`;
-}
-
-function updateDropoff(dt) {
-  game.timeLeft -= dt;
-  if (game.timeLeft <= 0) { game.timeLeft = 0; gameOver('time'); return; }
-  const r = game.ride, target = r.b.zone, dist = flat(target, taxi.pos);
-  const cl = r.client, name = cl ? esc(cl.name) : 'Le client';
-  if (holdZone(dist, true, CFG.DROP_TIME, dt, { wait: '', go: `${name} descend…` }).done) { onDropoff(); return; }
-  pointArrow(target);
-  const place = r.place;
-  ui.status.innerHTML = cl
-    ? `Client : ${name} → ${place ? esc(place.name) : `${Math.round(r.straight)} m`}<small>Destination à ${Math.round(dist)} m · zone jaune</small>`
-    : place
-      ? `Destination : ${esc(place.name)}<small>${Math.round(dist)} m · zone jaune</small>`
-      : `Course : ${Math.round(r.straight)} m<small>Destination à ${Math.round(dist)} m · zone jaune</small>`;
+  const free = upgradeFx.seats - game.aboard.length;
+  const more = first && free ? ` · ${free} place${free > 1 ? 's' : ''} libre${free > 1 ? 's' : ''}` : '';
+  const fn = first && first.client ? esc(first.client.name) : '', place = first && first.place;
+  const pn = pick && (pick.group ? `Groupe de ${pick.group.length}` : pick.client ? esc(pick.client.name) : 'Client');
+  ui.status.innerHTML = pick
+    ? `Vers : ${pn}<small>Client choisi à ${Math.round(fd)} m · M : carte</small>`
+    : !first
+    ? `Choisis un client<small>${game.waiting.length} en attente · le plus proche à ${Math.round(dist)} m · M : carte</small>`
+    : fn
+      ? `Client : ${fn} → ${place ? esc(place.name) : `${Math.round(first.straight)} m`}<small>Destination à ${Math.round(fd)} m · damier${more}</small>`
+      : place
+        ? `Destination : ${esc(place.name)}<small>${Math.round(fd)} m · damier${more}</small>`
+        : `Course : ${Math.round(first.straight)} m<small>Destination à ${Math.round(fd)} m · damier${more}</small>`;
 }
 
 /* ============================================================
    HUD & écrans
    ============================================================ */
 const ui = {
-  status: $('status'), timer: $('timer'), timerFill: $('timerFill'), money: $('money'), speed: $('speed'),
+  status: $('status'), timerBox: $('timerBox'), money: $('money'), speed: $('speed'),
   hint: $('hint'), hintText: $('hintText'), hintFill: $('hintFill'), flash: $('flash'),
+  damageParts: document.querySelectorAll('#damage [data-part]'), damageWarn: document.querySelector('#damage ul'), horn: $('horn'),
 };
-/* ============================================================
-   Portefeuille de chaque joueur : l'argent gagné s'ajoute partie après partie.
-   Gardé par le serveur du jeu (tools/serve_lan.py, .saves/players.json : le même sur tous les PC du réseau),
-   sinon dans ce navigateur. Envoyé par ajouts, un peu après chaque gain (et à la fermeture de l'onglet).
-   ============================================================ */
-const PLAYER_KEY = 'taxiNAitBaha.lastPlayer';
+// sauvegarde entre les Runs (Bank, Stars, Upgrades, Vehicles, Damage, best Score) : une par chauffeur (profile, plus bas).
+// Avant qu'un nom soit choisi : sauvegarde neuve, jamais enregistrée
 const lsGet = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+let save = Rules.readSave(null, null);
+function storeSave(s) { profile.store(s); }
+let upgradeFx;   // Rules.vehicleEffects : Upgrades achetés × Vehicle conduit (#23), recalculés à chaque achat
+// libère la mémoire GPU d'un modèle en boîtes qu'on jette
+function disposeModel(model) {
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    o.geometry.dispose();
+    for (const m of [].concat(o.material)) { m.map?.dispose(); m.dispose(); }
+  });
+}
+// #23 : modèle, encombrement, caméra et effets du Vehicle conduit (save.vehicle)
+function applyVehicle() {
+  upgradeFx = Rules.vehicleEffects(save.upgrades, save.vehicle);
+  taxi.root.remove(taxi.body);
+  if (taxi.body !== taxiGLB) disposeModel(taxi.body);   // modèle en boîtes jeté (le GLB, lui, est réutilisé)
+  taxi.body = save.vehicle === 'taxi' && taxiGLB || buildVehicle(save.vehicle);
+  const size = new THREE.Box3().setFromObject(taxi.body).getSize(new THREE.Vector3());   // mesuré avant d'être tourné avec le taxi
+  const [w, l] = taxi.body.userData.size || [size.x, size.z];
+  taxi.halfW = w / 2; taxi.halfL = l / 2;
+  taxi.root.add(taxi.body);
+  dentBody();   // sur le nouveau modèle
+  taxi.camBack = 9 + (taxi.halfL - 1.7) * 4; taxi.camUp = 4.6 + (taxi.halfL - 1.7) * 1.6;   // 9 / 4,6 pour le taxi en boîtes, 11 / 5,4 pour le 3D
+}
+applyVehicle();
+function showSave() { renderProfile(); radio.render(); }
+
+/* ============================================================
+   Profil de chauffeur : chaque nom a sa propre sauvegarde (Banque, Stars, Upgrades, Vehicles, Damage, record).
+   Gardée par le serveur du jeu (tools/serve_lan.py, .saves/players.json : la même sur tous les PC du réseau),
+   sinon dans ce navigateur. Envoyée entière, un peu après chaque changement (et à la fermeture de l'onglet).
+   ============================================================ */
+const PLAYER_KEY = 'taxiNAitBaha.lastPlayer';
 const cleanName = s => s.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 20);
 const validName = s => /^[\p{L}\p{N}_' -]{1,20}$/u.test(s);
-const fmt = v => v.toLocaleString('fr-FR');
-const bank = {
-  name: '', money: 0, rides: 0, best: 0, games: 0, remote: false, ready: false, seq: 0, timer: 0,
-  pend: { money: 0, rides: 0, games: 0, best: 0 },
+const profile = {
+  name: '', remote: false, ready: false, seq: 0, timer: 0, dirty: false,
   url() { return `api/players/${encodeURIComponent(this.name)}`; },
-  localKey() { return 'taxiNAitBaha.wallet.' + this.name.toLowerCase(); },
-  hasPend() { const p = this.pend; return p.money || p.rides || p.games || p.best; },
+  localKey() { return 'taxiNAitBaha.save.' + this.name.toLowerCase(); },
   async load(raw) {
     const name = cleanName(raw), seq = ++this.seq;
-    await this.flush();                                   // ce qui reste au joueur précédent
-    Object.assign(this, { name: validName(name) ? name : '', money: 0, rides: 0, best: 0, games: 0, ready: false });
+    await this.flush();                                   // ce qui reste au chauffeur précédent
+    Object.assign(this, { name: validName(name) ? name : '', ready: false, remote: false });
     renderProfile();
     if (!this.name) return;
-    let d = null, remote = false;
+    let data = null, remote = false;
     if (location.protocol.startsWith('http')) {
-      try { const r = await fetch(this.url(), { cache: 'no-store' }); if (r.ok) { d = await r.json(); remote = true; } } catch {}
+      try { const r = await fetch(this.url(), { cache: 'no-store' }); if (r.ok) { data = (await r.json()).save || null; remote = true; } } catch {}
     }
-    if (!remote) { try { d = JSON.parse(lsGet(this.localKey()) || 'null'); } catch {} }
+    if (!remote) { try { data = JSON.parse(lsGet(this.localKey()) || 'null'); } catch {} }
     if (seq !== this.seq) return;                         // un autre nom a été tapé entre-temps
-    Object.assign(this, { money: d?.money || 0, rides: d?.rides || 0, best: d?.best || 0, games: d?.games || 0, remote, ready: true });
+    save = Rules.readSave(JSON.stringify(data), null);
+    applyVehicle(); game.damage = save.damage[save.vehicle]; renderDamage(); radio.render();
+    Object.assign(this, { remote, ready: true });
     lsSet(PLAYER_KEY, this.name);
     renderProfile();
     loadBoard();
   },
-  add(money, rides = 0, games = 0) {
-    if (!this.name) return;
-    this.money += money; this.rides += rides; this.games += games;
-    const p = this.pend; p.money += money; p.rides += rides; p.games += games;
-    this.later(800);
+  store(s) {
+    if (!this.ready) return;
+    lsSet(this.localKey(), JSON.stringify(s));            // toujours une copie dans ce navigateur
+    if (!this.remote) return;
+    this.dirty = true;
+    clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), 800);
   },
-  record(v) { if (v > this.best) { this.best = v; this.pend.best = v; this.later(800); return true; } return false; },
-  later(ms) { clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), ms); },
   async flush() {
     clearTimeout(this.timer);
-    if (!this.name || !this.hasPend()) return;
-    const p = this.pend, name = this.name;
-    this.pend = { money: 0, rides: 0, games: 0, best: 0 };
-    if (!this.remote) { lsSet(this.localKey(), JSON.stringify({ money: this.money, rides: this.rides, best: this.best, games: this.games })); return; }
+    if (!this.dirty || !this.name) return;
+    this.dirty = false;
     try {
-      const r = await fetch(`api/players/${encodeURIComponent(name)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
+      const r = await fetch(this.url(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ save }) });
       if (!r.ok) throw new Error(r.status);
-      const d = await r.json();
-      if (name === this.name) {   // total du serveur (autres onglets compris) + ce qui a été gagné pendant l'envoi
-        this.money = d.money + this.pend.money; this.rides = d.rides + this.pend.rides;
-        this.games = d.games + this.pend.games; this.best = Math.max(d.best, this.best);
-      }
-    } catch {
-      if (name !== this.name) return;
-      const q = this.pend; q.money += p.money; q.rides += p.rides; q.games += p.games; q.best = Math.max(q.best, p.best);
-      this.later(3000);                                    // serveur injoignable : on réessaie
-    }
+    } catch { this.dirty = true; this.timer = setTimeout(() => this.flush(), 3000); }   // serveur injoignable : on réessaie
   },
-  beacon() {                                               // fermeture de l'onglet
-    if (!this.name || !this.hasPend()) return;
-    if (this.remote && navigator.sendBeacon) navigator.sendBeacon(this.url(), new Blob([JSON.stringify(this.pend)], { type: 'application/json' }));
-    else lsSet(this.localKey(), JSON.stringify({ money: this.money, rides: this.rides, best: this.best, games: this.games }));
-    this.pend = { money: 0, rides: 0, games: 0, best: 0 };
+  beacon() {                                              // fermeture de l'onglet
+    if (this.dirty && this.remote && navigator.sendBeacon) navigator.sendBeacon(this.url(), new Blob([JSON.stringify({ save })], { type: 'application/json' }));
+    this.dirty = false;
   },
 };
-addEventListener('pagehide', () => bank.beacon());
-
-// argent de la partie et portefeuille : une amende se paie toujours, quitte à passer sous zéro (dette)
-function earn(delta, rides = 0) {
-  game.money += delta;
-  bank.add(delta, rides);
-}
-const signed = v => (v < 0 ? '−' : '+') + fmt(Math.abs(v));   // +12 / −5 (vrai signe moins)
-const money = v => (v < 0 ? '−' : '') + fmt(Math.abs(v));
+addEventListener('pagehide', () => profile.beacon());
 
 function renderProfile() {
   const w = $('wallet');
-  if (!bank.name) { w.innerHTML = '<small>Entre ton nom pour retrouver ton argent</small>'; $('bestTitle').textContent = ''; return; }
-  if (!bank.ready) { w.innerHTML = '<small>…</small>'; return; }
-  w.innerHTML = `💰 ${money(bank.money)} Dhs<small>${bank.games ? `${bank.rides} course${bank.rides > 1 ? 's' : ''} · ${bank.games} partie${bank.games > 1 ? 's' : ''}` : 'Nouveau chauffeur : bienvenue !'}</small>`;
-  $('bestTitle').textContent = (bank.best ? `Record de partie : ${fmt(bank.best)} Dhs · ` : '')
-    + (bank.remote ? 'argent gardé par le serveur du jeu' : 'argent gardé dans ce navigateur');
+  if (!profile.name) { w.innerHTML = '<small>Entre ton nom pour retrouver ta Banque, tes véhicules et tes améliorations</small>'; $('bestTitle').textContent = ''; return; }
+  if (!profile.ready) { w.innerHTML = '<small>…</small>'; return; }
+  w.innerHTML = `🏦 ${save.bank} Dhs à la Banque<small>${save.best ? `Meilleur score : ${save.best} Dhs` : 'Nouveau chauffeur : bienvenue !'}</small>`;
+  $('bestTitle').textContent = profile.remote ? 'Progression gardée par le serveur du jeu' : 'Progression gardée dans ce navigateur';
 }
 
 async function loadBoard() {
-  if (!bank.remote) return;
+  if (!profile.remote) return;
   try {
     const top = await (await fetch('api/leaderboard', { cache: 'no-store' })).json();
     if (!top.length) return;
-    $('boardList').innerHTML = top.map(p => `<li>${esc(p.name)} <span>${money(p.money)} Dhs</span></li>`).join('');
+    $('boardList').innerHTML = top.map(p => `<li>${esc(p.name)} <span>${p.bank} Dhs</span></li>`).join('');
     $('board').style.display = 'block';
   } catch {}
 }
@@ -2088,8 +2496,8 @@ async function loadBoard() {
 const nameInput = $('playerName');
 nameInput.value = lsGet(PLAYER_KEY) || '';
 let nameT = 0;
-nameInput.addEventListener('input', () => { nameInput.classList.remove('need'); clearTimeout(nameT); nameT = setTimeout(() => bank.load(nameInput.value), 350); });
-bank.load(nameInput.value);
+nameInput.addEventListener('input', () => { nameInput.classList.remove('need'); clearTimeout(nameT); nameT = setTimeout(() => profile.load(nameInput.value), 350); });
+profile.load(nameInput.value);
 
 function showScreen(id) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('show', s.id === id);
@@ -2107,15 +2515,37 @@ function floatText(main, sub, cls = '') {
   document.body.appendChild(d);
   setTimeout(() => d.remove(), 1600);
 }
+// réaction d'un Client à bord (#24), en français : 'cheer' ou 'complain' (Rules.clientLine)
+function clientSays(kind) { if (game.aboard.length) floatText(`« ${Rules.clientLine(kind, Math.random())} »`, '', 'say'); }
+// Near miss (#24) : voiture ou piéton o (o.nm : état Rules.nearMiss) à dx, dz du taxi, demi-encombrement ew × el
+// (repère du taxi) ; le nearTip s'ajoute au Tip de la prochaine dépose, seulement avec un Client à bord
+function nearMissCheck(o, dx, dz, ew, el, touched) {
+  const fx = Math.sin(taxi.heading), fz = Math.cos(taxi.heading);
+  o.nm = Rules.nearMiss(o.nm || null, Math.abs(dx * fz - dz * fx) - taxi.halfW - ew, Math.abs(dx * fx + dz * fz) - taxi.halfL - el, taxi.speed, touched);
+  if (o.nm !== 'pay' || !game.aboard.length || game.state !== 'play') return;
+  const nearTip = Rules.nearMissTip(taxi.speed);
+  game.nearTip += nearTip;
+  floatText(`+${nearTip} Dhs`, 'Frôlé ! pourboire', 'near');
+  clientSays('cheer');
+}
 function updateHUD() {
-  ui.timer.textContent = game.timeLeft.toFixed(1);
-  ui.timer.classList.toggle('low', game.timeLeft < 10);
-  ui.timerFill.style.width = `${game.timeAllot ? (game.timeLeft / game.timeAllot) * 100 : 100}%`;
-  ui.money.innerHTML = `${money(bank.money)} Dhs<small>${signed(game.money)} Dhs cette partie · ${game.rides} course${game.rides > 1 ? 's' : ''}</small>`;
+  game.aboard.forEach((r, i) => {   // barres créées par updateStops
+    const row = ui.timerBox.children[i];
+    row.children[1].textContent = r.timeLeft.toFixed(1);
+    if (r.tier === 'shiny') row.children[0].style.background = r.color;   // badge arc-en-ciel (tickRainbow)
+    row.classList.toggle('low', r.timeLeft < 10);
+    row.querySelector('i').style.width = `${(r.timeLeft / r.timeAllot) * 100}%`;
+  });
+  ui.money.innerHTML = `${game.money} Dhs<small>${game.rides} course${game.rides > 1 ? 's' : ''}</small>`;
   // nom de la rue (si la rue a un nom dans OSM)
   const nr = city.nearestRoad(taxi.pos.x, taxi.pos.z, 8);
   const street = taxi.onRoad && nr && nr.seg.road.name ? esc(nr.seg.road.name) : '';
-  ui.speed.innerHTML = `${Math.round(Math.abs(taxi.speed) * 3.6)} <span>km/h</span>${taxi.onRoad ? (street ? `<small>${street}</small>` : '') : '<small>Hors route</small>'}`;
+  ui.horn.classList.toggle('cd', game.hornCD > 0);
+  ui.horn.lastChild.textContent = game.hornCD > 0 ? `${Math.ceil(game.hornCD)} s` : 'Espace';
+  // jauge : zone rouge au-dessus de la vitesse max réduite par l'Engine abîmé (#27)
+  const top = CFG.MAX_SPEED * upgradeFx.speed, lost = 1 - Rules.damageDrive(game.damage).speed;
+  const gauge = `<i class="gauge"><u style="width:${lost * 100}%"></u><b style="width:${Math.min(1, Math.abs(taxi.speed) / top) * 100}%"></b></i>`;
+  ui.speed.innerHTML = `${Math.round(Math.abs(taxi.speed) * 3.6)} <span>km/h</span>${taxi.onRoad ? (street ? `<small>${street}</small>` : '') : '<small>Hors route</small>'}${gauge}`;
 }
 
 /* ============================================================
@@ -2124,7 +2554,7 @@ function updateHUD() {
    ============================================================ */
 const minimap = {
   cv: $('minimap'), ctx: null, base: null, S: 2, // S : pixels de la carte de fond par mètre
-  viewR: 120, target: null, spot: null, others: [], color: '#3ddc84', kind: 'pickup', dist: null, prev: null, route: [], routeT: 0,
+  viewR: 120, target: null, color: '#3ddc84', legs: [], routes: [], routeT: 0,
 
   // carte de fond dessinée une seule fois : sol, eau, bâtiments, routes
   init(data) {
@@ -2156,32 +2586,66 @@ const minimap = {
     }
   },
 
-  // nouvelle cible : distances de toutes les intersections vers elle (une seule fois par phase)
-  setTarget(spot, kind) {
+  // destinations des Clients à bord, dans l'ordre de dépose : distances de toutes les intersections vers chacune
+  // (une seule fois par montée/dépose) ; liste vide : personne à bord, pas de tracé
+  // pick (#35) : le Client en attente choisi sur la grande carte, seul arrêt du tracé, à la couleur de son Tier
+  setTarget(spots, pick) {
+    this.pick = pick;
+    if (!spots.length) { this.target = null; this.legs = []; this.routes = []; this.color = '#3ddc84'; return; }
+    this.target = spots[0].zone; this.color = pick ? pick.color : '#ffcc1f';
+    this.setStops(spots);
+  },
+
+  // arrêts du tracé GPS dans l'ordre de dépose (#11 : plusieurs Clients à bord -> numéros 1, 2, 3)
+  setStops(spots) {
     const G = city.graph;
-    this.target = spot.zone; this.spot = spot; this.kind = kind;
-    this.color = kind === 'pickup' ? '#3ddc84' : '#ffcc1f';
-    this.prev = new Int32Array(G.x.length).fill(-1);
-    this.dist = dijkstra(G, spot.links, this.prev);
-    this.links = new Set(spot.links.map(l => l[0]));
+    this.legs = spots.map(spot => {
+      const prev = new Int32Array(G.x.length).fill(-1);
+      return { zone: spot.zone, prev, dist: dijkstra(G, spot.links, prev), links: new Set(spot.links.map(l => l[0])) };
+    });
     this.routeT = 0;
   },
-  clearTarget() { this.target = this.spot = null; this.route = []; this.others = []; this.color = '#3ddc84'; },
 
-  // tracé GPS : taxi -> intersection la plus favorable -> ... -> cible
+  // tracé GPS : taxi -> arrêt 1 -> arrêt 2 ..., chaque tronçon par l'intersection la plus favorable
   updateRoute() {
-    const G = city.graph, T = this.target, route = [[taxi.pos.x, taxi.pos.z]];
-    const nr = city.nearestRoad(taxi.pos.x, taxi.pos.z, 30);
-    if (nr && !(this.links.has(nr.seg.na) && this.links.has(nr.seg.nb))) {
+    let from = [taxi.pos.x, taxi.pos.z];
+    this.routes = this.legs.map(leg => { const r = this.legRoute(from, leg); from = r[r.length - 1]; return r; });
+  },
+
+  legRoute([x, z], leg) {
+    const G = city.graph, T = leg.zone, route = [[x, z]];
+    const nr = city.nearestRoad(x, z, 30);
+    if (nr && !(leg.links.has(nr.seg.na) && leg.links.has(nr.seg.nb))) {
       let best = -1, bd = Infinity;
       for (const n of [nr.seg.na, nr.seg.nb]) {
-        const d = this.dist[n] + Math.hypot(G.x[n] - taxi.pos.x, G.z[n] - taxi.pos.z);
+        const d = leg.dist[n] + Math.hypot(G.x[n] - x, G.z[n] - z);
         if (d < bd) { bd = d; best = n; }
       }
-      for (let n = best, guard = 0; n >= 0 && isFinite(bd) && guard < 5000; n = this.prev[n], guard++) route.push([G.x[n], G.z[n]]);
+      for (let n = best, guard = 0; n >= 0 && isFinite(bd) && guard < 5000; n = leg.prev[n], guard++) route.push([G.x[n], G.z[n]]);
     }
     route.push([T.x, T.z]);
-    this.route = route;
+    if (upgradeFx.sand) this.sandCut(route);
+    return route;
+  },
+
+  // Raccourcis sable (#22) : le tracé quitte la route au point d'où couper par le sable jusqu'à la cible est le plus
+  // rapide (Rules.sandCuts), jamais à travers un bâtiment ni l'oued ; route.sand : le dernier tronçon est dans le sable
+  sandCut(route) {
+    const [tx, tz] = route[route.length - 1], along = [0];
+    for (let i = 1; i < route.length; i++) along.push(along[i - 1] + Math.hypot(route[i][0] - route[i - 1][0], route[i][1] - route[i - 1][1]));
+    const cuts = Rules.sandCuts(along, route.map(([x, z]) => Math.hypot(tx - x, tz - z)),
+      CFG.MAX_SPEED * upgradeFx.speed, Rules.topSpeed(CFG.MAX_SPEED * upgradeFx.speed, CFG.OFFROAD_SPEED, null, true, upgradeFx));
+    // le rectangle du taxi tous les 2 m le long du tronçon ne touche ni bâtiment ni eau (même test que la conduite)
+    const clear = ([ax, az]) => {
+      const d = Math.hypot(tx - ax, tz - az), h = Math.atan2(tx - ax, tz - az);
+      for (let s = 0; s < d; s += 2) if (city.hitsCollider(ax + (tx - ax) * s / d, az + (tz - az) * s / d, h, taxi.halfW, taxi.halfL)) return false;
+      return true;
+    };
+    // shortcut: 4 candidates at most per update (every 0.25 s) to bound the cost; raise it if good shortcuts are missed
+    const i = cuts.slice(0, 4).find(i => clear(route[i]));
+    if (i === undefined) return;
+    route.splice(i + 1, route.length - i - 2);
+    route.sand = true;
   },
 
   draw(dt) {
@@ -2190,8 +2654,10 @@ const minimap = {
     if (!size) return;
     if (cv.width !== Math.round(size * dpr)) { cv.width = cv.height = Math.round(size * dpr); this.ctx = cv.getContext('2d'); }
     const g = this.ctx, R = size / 2;
+    const showRoute = Rules.navAids(save.upgrades.nav).route;
+    if (this.pick) this.color = this.pick.color;   // shiny : arc-en-ciel
     this.routeT -= dt;
-    if (this.routeT <= 0 && this.target) { this.updateRoute(); this.routeT = 0.25; }
+    if (showRoute && this.target && this.routeT <= 0) { this.updateRoute(); this.routeT = 0.25; }
 
     // zoom : on voit plus loin quand on roule vite
     this.viewR += (100 + Math.abs(taxi.speed) * 5 - this.viewR) * Math.min(1, dt * 2);
@@ -2212,16 +2678,12 @@ const minimap = {
     g.drawImage(this.base, 0, 0);
     g.restore();
 
-    // tracé GPS
-    g.lineCap = g.lineJoin = 'round';
-    g.beginPath();
-    this.route.forEach(([x, z], i) => { const [sx, sy] = toScreen(x, z); i ? g.lineTo(sx, sy) : g.moveTo(sx, sy); });
-    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 6; g.stroke();
-    g.strokeStyle = this.color; g.lineWidth = 3.5; g.stroke();
+    // tracé GPS (Upgrade nav)
+    if (showRoute && this.target) this.drawRoutes(g, toScreen);
 
-    // autres voitures : petits points
+    // autres voitures : petits points (Upgrade Trafic)
     g.fillStyle = '#d6d9de'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 1;
-    for (const c of traffic.cars) {
+    if (upgradeFx.traffic) for (const c of traffic.cars) {
       if (!c.mesh.visible) continue;
       const [cx, cy] = toScreen(c.x, c.z);
       if (Math.hypot(cx - R, cy - R) > R - 4) continue;
@@ -2244,23 +2706,45 @@ const minimap = {
     g.fillStyle = 'rgba(0,0,0,.6)'; g.beginPath(); g.arc(R + nx * (R - 12), R + ny * (R - 12), size * 0.055, 0, Math.PI * 2); g.fill();
     g.fillStyle = '#fff'; g.fillText('N', R + nx * (R - 12), R + ny * (R - 12) + 1);
 
-    // blips : les autres clients qui attendent, puis la cible (collés au bord s'ils sont hors de vue)
+    // Garages (carré bleu « G ») et Bank (carré orange « $ ») : collés au bord s'ils sont hors de vue
+    for (const p of places) {
+      let [gx, gy] = toScreen(p.spot.zone.x, p.spot.zone.z);
+      const gd = Math.hypot(gx - R, gy - R), ge = R - 10;
+      if (gd > ge) { gx = R + (gx - R) / gd * ge; gy = R + (gy - R) / gd * ge; }
+      drawPlace(g, gx, gy, p.kind);
+    }
+
+    // blips (collés au bord s'ils sont hors de vue) : les Clients en attente, en petit, puis la destination
     const blip = (p, r, color, kind) => {
       let [bx, by] = toScreen(p.x, p.z);
       const ox = bx - R, oy = by - R, od = Math.hypot(ox, oy), edge = R - 11;
       const outside = od > edge;
       if (outside) { bx = R + ox / od * edge; by = R + oy / od * edge; }
-      this.drawBlip(g, bx, by, outside ? r - 2 : r, color, kind);
+      this.drawBlip(g, bx, by, outside ? r * 0.75 : r, color, kind);
+      return [bx, by];
     };
-    for (const o of this.others) blip(o, 7, '#3ddc84', 'pickup');
-    if (this.target) blip(this.target, 9, this.color, this.kind);
+    // un Group : une icône, numéro 2 ou 3 ; trop peu de places libres (taxi plein) : icône pâle, badge barré
+    // le Client choisi sur la grande carte (#35) : dessiné en dernier, plus gros, cerclé de blanc
+    for (const w of game.waiting.filter(w => w !== this.pick).concat(this.pick ? [this.pick] : [])) {
+      if (w !== groupOf(w)[0]) continue;
+      const fits = groupFits(w), picked = w === this.pick;
+      g.globalAlpha = fits || picked ? 1 : 0.4;
+      const [sx, sy] = blip(w.a.zone, picked ? 10 : 7, w.color, 'pickup');
+      g.globalAlpha = 1;
+      if (picked) { g.beginPath(); g.arc(sx, sy, 15, 0, Math.PI * 2); g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke(); }
+      if (w.group) this.drawBadge(g, sx + 7, sy - 7, w.group.length, w.color, !fits);
+    }
+    // destinations des Clients à bord ; plusieurs (Carpool) : numéro d'ordre de dépose, celui de leur barre de temps
+    g.font = '800 10px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (!this.pick) this.legs.forEach((leg, i) => {
+      const [sx, sy] = blip(leg.zone, 9, this.color, 'dropoff');
+      if (this.legs.length < 2) return;
+      g.fillStyle = '#1b1d24'; g.beginPath(); g.arc(sx, sy - 14, 7, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fff'; g.fillText(i + 1, sx, sy - 13);
+    });
     g.restore();
 
-    // taxi : flèche blanche au centre
-    g.save(); g.translate(R, R);
-    g.beginPath(); g.moveTo(0, -9); g.lineTo(7, 7); g.lineTo(0, 3.5); g.lineTo(-7, 7); g.closePath();
-    g.fillStyle = '#fff'; g.strokeStyle = '#111'; g.lineWidth = 1.5; g.fill(); g.stroke();
-    g.restore();
+    drawTaxiIcon(g, R, R, 0);   // au centre, l'avant en haut ; par-dessus tout le reste
 
     // cadre
     g.beginPath(); g.arc(R, R, R - 2, 0, Math.PI * 2);
@@ -2269,13 +2753,36 @@ const minimap = {
     g.strokeStyle = this.color; g.globalAlpha = 0.6; g.lineWidth = 1.5; g.stroke(); g.globalAlpha = 1;
   },
 
+  // par les rues en trait plein, le tronçon de sable (Raccourcis sable) en tirets
+  drawRoutes(g, toScreen) {
+    const stroke = (pts, dash) => {
+      g.beginPath();
+      for (const route of pts) route.forEach(([x, z], i) => { const [sx, sy] = toScreen(x, z); i ? g.lineTo(sx, sy) : g.moveTo(sx, sy); });
+      g.setLineDash(dash); g.lineCap = dash.length ? 'butt' : 'round'; g.lineJoin = 'round';
+      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 6; g.stroke();
+      g.strokeStyle = this.color; g.lineWidth = 3.5; g.stroke();
+    };
+    stroke(this.routes.map(r => r.sand ? r.slice(0, -1) : r), []);
+    stroke(this.routes.filter(r => r.sand).map(r => r.slice(-2)), [7, 5]);
+    g.setLineDash([]);
+  },
+
+  // badge d'un Group (#12) : nombre de Clients, couleur du Tier ; full : taxi plein, badge barré de rouge
+  drawBadge(g, x, y, n, color, full) {
+    g.beginPath(); g.arc(x, y, 6.5, 0, Math.PI * 2);
+    g.fillStyle = color; g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#1b1d24'; g.stroke();
+    g.fillStyle = '#1b1d24'; g.font = '800 10px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(n, x, y + 1);
+    if (full) { g.beginPath(); g.moveTo(x - 6, y + 6); g.lineTo(x + 6, y - 6); g.strokeStyle = '#ff3030'; g.lineWidth = 2.5; g.stroke(); }
+  },
+
   drawBlip(g, x, y, r, color, kind) {
     const pulse = 1 + Math.sin(performance.now() / 180) * 0.12;
     g.beginPath(); g.arc(x, y, r * pulse, 0, Math.PI * 2);
     g.fillStyle = color; g.fill();
     g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
     g.fillStyle = '#1b1d24'; g.strokeStyle = '#1b1d24';
-    if (kind === 'pickup') {      // petit bonhomme : le client
+    if (kind === 'pickup') { // petit bonhomme : le client
       g.beginPath(); g.arc(x, y - r * 0.32, r * 0.24, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.arc(x, y + r * 0.45, r * 0.42, Math.PI, 0); g.fill();
     } else {                      // drapeau : la destination
@@ -2286,9 +2793,144 @@ const minimap = {
   },
 };
 
+/* ============================================================
+   Grande carte (M ou clic sur la minimap, jeu en pause) : nord en haut, cadrée sur le taxi
+   et les Rides ; pour chaque Client en attente : trajet, distance par les rues, temps, Fare, Tier
+   ============================================================ */
+const bigMap = {
+  cv: $('bigMap'),
+  sel: null,   // Client sélectionné (#30) : seul son trajet est tracé ; remis à null à l'ouverture (choix par défaut)
+  hits: [],    // [x, y, index dans la liste] des numéros dessinés, pour le clic
+  pick(i) {
+    const r = [...game.waiting.filter(r => r === groupOf(r)[0]), ...game.aboard][i];
+    if (!r) return;
+    // #35 : un Client en attente devient la cible de navigation ; un Client à bord : retour à ses destinations
+    this.sel = r; game.navPick = game.waiting.includes(r) ? r : null;
+    updateStops(); this.draw();
+  },
+  draw() {
+    const cv = this.cv, dpr = Math.min(2, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const rides = [...game.waiting, ...game.aboard];
+    const pts = [[taxi.pos.x, taxi.pos.z], ...rides.flatMap(r => r.route)];
+    const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
+    const x0 = Math.min(...xs) - 40, x1 = Math.max(...xs) + 40, z0 = Math.min(...zs) - 40, z1 = Math.max(...zs) + 40;
+    const k = Math.min(W / (x1 - x0), H / (z1 - z0)), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;   // px par mètre
+    const P = (x, z) => [W / 2 + (x - cx) * k, H / 2 + (z - cz) * k];
+    const S = minimap.S, b = city.bounds;
+    g.fillStyle = '#1e2226'; g.fillRect(0, 0, W, H);
+    g.save();
+    g.translate(W / 2, H / 2); g.scale(k / S, k / S); g.translate(-(cx + b.halfE) * S, -(cz + b.halfN) * S);
+    g.drawImage(minimap.base, 0, 0);
+    g.restore();
+    g.lineCap = g.lineJoin = 'round';
+    const heads = game.waiting.filter(r => r === groupOf(r)[0]);   // un numéro par Client seul ou par Group
+    const entries = [...heads, ...game.aboard], colorOf = r => game.aboard.includes(r) ? '#ffcc1f' : r.color;
+    if (!entries.includes(this.sel))
+      this.sel = entries[Rules.defaultMapPick(heads.map(r => [r.a.zone.x, r.a.zone.z]), game.aboard.length, taxi.pos.x, taxi.pos.z)] || null;
+    // seul le trajet du Client sélectionné (ceux de tout son Group) ; pickups et destinations restent tous affichés
+    for (const r of !this.sel ? [] : game.aboard.includes(this.sel) ? [this.sel] : groupOf(this.sel)) {
+      g.beginPath(); r.route.forEach(([x, z], j) => { const [sx, sy] = P(x, z); j ? g.lineTo(sx, sy) : g.moveTo(sx, sy); });
+      g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 6; g.stroke();
+      g.strokeStyle = colorOf(r); g.lineWidth = 3; g.stroke();
+    }
+    this.hits = [];
+    const num = ([x, y], i, color) => {   // numéro de la liste, cliquable ; le Client sélectionné cerclé de blanc
+      if (entries[i] === this.sel) { g.beginPath(); g.arc(x, y, 16, 0, Math.PI * 2); g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); }
+      g.beginPath(); g.arc(x, y, 11, 0, Math.PI * 2); g.fillStyle = color; g.fill();
+      g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
+      g.fillStyle = '#1b1d24'; g.font = '800 13px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(i + 1, x, y + 1);
+      this.hits.push([x, y, i]);
+    };
+    rides.forEach(r => {
+      const color = colorOf(r), i = heads.indexOf(r), drop = P(r.b.zone.x, r.b.zone.z);
+      // à bord : seule la destination compte, avec son numéro ; un Group : une seule icône, toutes ses destinations
+      if (game.aboard.includes(r)) return num(drop, heads.length + game.aboard.indexOf(r), color);
+      minimap.drawBlip(g, ...drop, 7, color, 'dropoff');
+      if (i < 0) return;
+      const a = P(r.a.zone.x, r.a.zone.z);
+      num(a, i, color);
+      if (r.group) minimap.drawBadge(g, a[0] + 10, a[1] - 10, r.group.length, color, !groupFits(r));
+    });
+    for (const p of places) drawPlace(g, ...P(p.spot.zone.x, p.spot.zone.z), p.kind);
+    drawTaxiIcon(g, ...P(taxi.pos.x, taxi.pos.z), Math.PI - taxi.heading);   // même icône que la minimap, selon son cap
+
+    const dest = r => r.place ? esc(r.place.name) : `à ${Math.round(r.straight)} m`;
+    // un Group : une ligne par Client, temps jusqu'à son arrêt dans l'ordre de dépose le plus court
+    const line = r => `${r.client ? esc(r.client.name) : 'Client'} → ${dest(r)}<br>`
+      + `${Math.round(r.path)} m par les rues · ${Math.round(r.time)} s · ${Rules.fare(r.path, r.turns, Rules.TIERS[r.tier].fare)} Dhs`;
+    const sel = r => r === this.sel ? ' class="sel"' : '';
+    $('mapList').innerHTML = heads.map((r, i) =>
+      `<li${sel(r)}><b style="background:${r.color}">${i + 1}</b>`
+      + (r.group ? `Groupe de ${r.group.length}${groupFits(r) ? '' : ' · taxi plein'}<br>` : '')
+      + `${groupOf(r).map(line).join('<br>')} · Tier <b style="background:${r.color}"></b></li>`).join('')
+      + game.aboard.map((r, j) => `<li${sel(r)}><b style="background:#ffcc1f">${heads.length + j + 1}</b>✓ À bord : ${r.client ? esc(r.client.name) : 'Client'} → ${dest(r)}</li>`).join('');
+  },
+};
+// Horn (#29) : gratuit, Klaxon fou = Upgrade ; les piétons devant regagnent le trottoir, les voitures devant se rangent.
+// Klaxon fou (#33) : une aura de h.aura s pendant laquelle peds.update / traffic.update écartent, à chaque image, tout
+// ce qui est autour du taxi de sa trajectoire prévue (peds.auraDodge, traffic.auraYield)
+function honk() {
+  if (game.hornCD > 0) return;
+  const h = Rules.horn(save.upgrades.horn, upgradeFx.siren);   // ambulance (#23) : toujours le Klaxon fou
+  game.hornCD = h.cooldown;
+  if (h.fou) { game.horn = h; game.hornAura = h.aura; }
+  else {
+    const ahead = (x, z, r) => Rules.hornAhead(x - taxi.pos.x, z - taxi.pos.z, taxi.heading, r);
+    for (const p of peds.list) if (!p.role && ahead(p.x, p.z, h.peds)) peds.honked(p);
+    for (const c of traffic.cars) if (c.mesh.visible && ahead(c.x, c.z, h.cars)) { c.yieldT = 6; c.horn = h; }
+  }
+  const kind = upgradeFx.jingle ? 'jingle' : upgradeFx.siren ? 'siren' : h.fou ? 'fou' : 'pouet';
+  hornSound(kind);
+  hornWave.userData.t = 0; hornWave.visible = true;
+  floatText({ jingle: '🍦 Tirelirou !', siren: '🚨 Pin-pon !' }[kind] || 'Pouet pouet !', '', '');
+}
+// son du Horn en oscillateurs Web Audio (aucun fichier à charger : le jeu doit marcher en file://)
+let audioCtx = null;
+function hornSound(kind) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime;
+    // [début s, durée s, fréquences Hz] : « pouet » à deux tons, la mélodie de La Cucaracha, le pin-pon de l'ambulance
+    // ou la musique du camion de glaces (#23)
+    const notes = {
+      fou: [[0, .1, [392]], [.13, .1, [392]], [.26, .1, [392]], [.39, .25, [523]], [.68, .35, [659]]],
+      pouet: [[0, .12, [370, 466]], [.16, .3, [330, 415]]],
+      siren: [[0, .35, [435]], [.38, .35, [580]], [.76, .35, [435]], [1.14, .35, [580]]],
+      jingle: [[0, .15, [784]], [.17, .15, [659]], [.34, .15, [523]], [.51, .15, [659]], [.68, .15, [784]], [.85, .3, [1047]]],
+    }[kind];
+    for (const [at, len, fs] of notes) for (const f of fs) {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = { fou: 'square', jingle: 'triangle' }[kind] || 'sawtooth'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.08, t0 + at); g.gain.exponentialRampToValueAtTime(0.001, t0 + at + len);
+      o.connect(g).connect(audioCtx.destination); o.start(t0 + at); o.stop(t0 + at + len);
+    }
+  } catch {}   // pas d'audio : le Horn agit quand même
+}
+// onde au sol autour du taxi quand il klaxonne : s'élargit jusqu'à 14 m et s'efface en 0,7 s
+const hornWave = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 48).rotateX(-Math.PI / 2),
+  new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+hornWave.renderOrder = 4; hornWave.visible = false; scene.add(hornWave);
+// fumée et onde du Horn ne sont animées qu'en jeu : à la fin du Run elles resteraient figées
+function clearEffects() {
+  for (const s of smokePuffs) s.visible = false;
+  smokeAcc = 0; hornWave.visible = false;
+}
+function tickHornWave(dt) {
+  if (!hornWave.visible) return;
+  const k = (hornWave.userData.t += dt) / 0.7;
+  if (k >= 1) { hornWave.visible = false; return; }
+  hornWave.position.set(taxi.pos.x, city.heightAt(taxi.pos.x, taxi.pos.z) + 0.3, taxi.pos.z);
+  hornWave.scale.setScalar(2 + k * 12);
+  hornWave.material.opacity = 0.8 * (1 - k);
+}
+
 function startGame() {
   // il faut un nom de chauffeur pour garder l'argent
-  if (!bank.name || !bank.ready) {
+  if (!profile.name || !profile.ready) {
     showScreen('titleScreen');
     nameInput.classList.remove('need'); void nameInput.offsetWidth; nameInput.classList.add('need');
     nameInput.focus();
@@ -2300,18 +2942,21 @@ function startGame() {
   taxi.heading = s.heading; taxi.speed = 0; taxi.steer = 0; taxi.pitch = 0; taxi.roll = 0;
   taxi.root.position.set(taxi.pos.x, city.heightAt(taxi.pos.x, taxi.pos.z), taxi.pos.z);
   taxi.root.rotation.set(0, taxi.heading, 0);
-  game.money = 0; game.rides = 0; game.shake = 0;
-  bank.add(0, 0, 1);
+  game.money = 0;   // chaque Run part sans argent en poche (#28) ; la Bank ne sert qu'au Garage
+  game.earned = 0; game.rides = 0; game.shake = 0; game.hornCD = 0; game.hornAura = 0; game.nearTip = 0;
+  game.damage = save.damage[save.vehicle]; renderDamage();   // #25 : les Damage du Run précédent ne sont pas réparées
+  clearEffects();
+  stop.armed = false;   // si le départ est dans un Garage, il faut d'abord en sortir
   radio.tune = true;                                       // la radio reprend à un moment au hasard
   scene.fog.near = 250; scene.fog.far = 1100;
+  snapCamera();   // avant peds.spawn : aucun piéton n'apparaît dans le champ de la caméra
   peds.spawn(taxi.pos.x, taxi.pos.z);
   traffic.spawn();
   for (const m of pickupMarkers) m.visible = false;
-  for (const c of capsules) c.visible = false;
-  game.requests = [];
-  game.timeLeft = game.timeAllot = 0;
-  goFree();
-  snapCamera();
+  for (const m of destMarkers) m.visible = false;
+  arrow.visible = false;
+  game.waiting = []; game.aboard = []; game.navPick = null; updateStops(); game.spawnIn = 0; game.hold = 0;
+  spawnClients(0);
   game.state = 'play';
   document.body.classList.add('playing');
   showScreen(null);
@@ -2319,13 +2964,58 @@ function startGame() {
   if (document.activeElement) document.activeElement.blur();
 }
 
+// Damage du Vehicle conduit, gardées dans la sauvegarde (#25), une entrée par Vehicle (#23)
+function saveDamage(d) { save = { ...save, damage: { ...save.damage, [save.vehicle]: d } }; storeSave(save); }
+// choc contre un bâtiment ou une voiture : Damage aux Parts du côté touché, fin du Run si une Part atteint 100 %
+const PART_NAMES = { front: 'Moteur', side: 'Direction', rear: 'Freins' };
+function damageTaxi(side, kmh) {
+  if (game.state !== 'play') return;
+  const amount = Rules.impactDamage(kmh) * upgradeFx.damage;   // Carrosserie renforcée
+  if (!amount) return;
+  const wasOk = !Rules.needsGarage(game.damage);
+  game.damage = Rules.hit(game.damage, side, kmh, upgradeFx.damage, upgradeFx.noEngine);
+  saveDamage(game.damage);   // recharger la page ne répare rien (#25)
+  renderDamage();
+  if (Rules.wrecked(game.damage)) return gameOver('crash');
+  for (const r of game.aboard) r.timeLeft = Math.max(0, r.timeLeft - Rules.crashTimeLoss(amount));   // barre vide : updateRide → gameOver('time')
+  game.shake = Math.max(game.shake, Math.min(1, 0.3 + amount / 30));   // screen shake (#24) : sensible dès le moindre choc
+  clientSays('complain');
+  flash('#ff3030', 0.25);
+  // dégâts réellement infligés aux Parts (adoucis : Rules.DAMAGE_SOFTEN) ; passé 65 % : direction le Garage
+  const dealt = amount * Rules.DAMAGE_SOFTEN;
+  if (wasOk && Rules.needsGarage(game.damage)) floatText('🔧 Va au garage !', 'Ton taxi est abîmé à plus de 65 % : fais-le réparer (zone bleue)', 'bad');
+  else if (dealt >= 1) floatText(`💥 −${Math.round(dealt)} %`, `${PART_NAMES[side]} et carrosserie abîmés`, 'bad');
+}
+// voyants du tableau de bord (#27), dessinés en SVG (pas d'image : le jeu doit marcher en file://)
+const WARN_ICONS = {
+  // moteur (« check engine »)
+  engine: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 4v2h3v2H7L5 10v3H3v-3H1v8h2v-3h2v3h3l2 2h8v-4h2v3h3V9h-3v3h-2V8h-6V6h3V4z"/></svg>',
+  // direction assistée : volant + « ! »
+  steering: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9.5" cy="12" r="7.5"/><path d="M2 12h15M9.5 12v7.5"/><circle cx="9.5" cy="12" r="2" fill="currentColor"/><path d="M21.5 5v9" stroke-width="2.6"/><circle cx="21.5" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg>',
+  // freins : « (!) »
+  brakes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6.5"/><path d="M5 5.5a9.5 9.5 0 0 0 0 13M19 5.5a9.5 9.5 0 0 1 0 13"/><path d="M12 8v5" stroke-width="2.4"/><circle cx="12" cy="15.6" r="1.2" fill="currentColor" stroke="none"/></svg>',
+};
+function renderDamage() {
+  for (const el of ui.damageParts) el.setAttribute('class', Rules.damageColor(game.damage[el.dataset.part]));   // SVG : className en lecture seule
+  ui.damageWarn.innerHTML = (Rules.needsGarage(game.damage) ? `<li class="red garage">🔧 Va au garage réparer ton taxi !</li>` : '')
+    + Rules.damageWarnings(game.damage).map(w => `<li class="${w.color}">${WARN_ICONS[w.part]}${w.text}</li>`).join('');
+  dentBody();
+}
+// Body (#27) : visuel seulement, la caisse s'écrase un peu (bosses) en jaune, plus en rouge
+function dentBody() {
+  const dent = { green: 0, yellow: 1, red: 2 }[Rules.damageColor(game.damage.body || 0)];
+  taxi.body.scale.set(1 + dent * 0.02, 1 - dent * 0.05, 1 - dent * 0.015);
+}
+
 function gameOver(reason) {
   if (game.state !== 'play') return;
   game.state = 'dying';
+  clearEffects();
   game.reason = reason;
   game.dying = reason === 'time' ? 0.9 : 1.3;
+  game.damage = Rules.runEndDamage(game.damage, reason, upgradeFx.noEngine); renderDamage();   // oued : moteur noyé
   ui.hint.style.visibility = 'hidden';
-  if (reason === 'crash') { game.shake = 1; taxi.speed = 0; flash('#ff3030', 0.55); }
+  if (reason === 'crash' || reason === 'ped') { game.shake = 1; taxi.speed = 0; flash('#ff3030', 0.55); }
   else if (reason === 'water') { game.shake = 0.5; taxi.speed = 0; flash('#3f88c5', 0.6); }
   else flash('#ff3030', 0.35);
 }
@@ -2333,22 +3023,28 @@ function gameOver(reason) {
 function showEnd() {
   game.state = 'over';
   game.overAt = performance.now();
+  camera.fov = 65; camera.updateProjectionMatrix();   // caméra de vitesse : la vue d'ensemble garde le champ normal
   document.body.classList.remove('playing');
   arrow.visible = false;
-  const isNew = bank.record(game.money);
-  bank.flush();
-  $('endTitle').textContent = { crash: '💥 Accident !', water: '🌊 Plouf !' }[game.reason] || '⏱ Trop tard !';
+  const isNew = game.earned > save.best, bankBefore = save.bank;
+  save = Rules.endRun(save, game.earned);   // + intérêts de la Bank (#28)
+  saveDamage(Rules.carryDamage(game.damage));   // Damage gardées (#25)
+  $('endTitle').textContent = { crash: '💥 Accident !', water: '🌊 Plouf !', ped: '🚶 Piéton renversé !' }[game.reason] || '⏱ Trop tard !';
   $('endReason').textContent = game.reason === 'crash'
-    ? 'Tu as percuté un bâtiment. Le taxi est bon pour la casse.'
+    ? 'Un choc de trop : une pièce du taxi est à 100 %. Il est bon pour la casse.'
+    : game.reason === 'ped' ? `Tu as renversé ${game.victim} à plus de 15 km/h. Ta licence de taxi t'est retirée.`
     : game.reason === 'water' ? 'Le taxi a fini dans l\'oued. Le pont, c\'était plus haut !'
     : 'Le client n\'est pas arrivé à temps. Il descend sans payer.';
-  $('endMoney').textContent = `${money(game.money)} Dhs`;
+  $('endMoney').textContent = `${game.earned} Dhs`;
+  $('endLost').textContent = `${game.money} Dhs`;
   $('endRides').textContent = game.rides;
-  $('endWallet').textContent = `${money(bank.money)} Dhs`;
-  $('newBest').style.display = isNew && game.money > 0 ? 'block' : 'none';
-  $('endSaved').textContent = `${bank.name} : ${game.money > 0 ? `+${fmt(game.money)} Dhs ajoutés à ton portefeuille` : game.money < 0 ? `${fmt(-game.money)} Dhs d'amendes retirés de ton portefeuille` : 'rien gagné cette fois'}`
-    + (bank.remote ? ' (gardé par le serveur du jeu)' : ' (gardé dans ce navigateur)');
-  renderProfile();
+  $('endBest').textContent = `${save.best} Dhs`;
+  $('endBank').textContent = `${save.bank} Dhs`;
+  $('endInterest').textContent = `(+${save.bank - bankBefore} Dhs d'intérêts, ${Rules.BANK_INTEREST * 100} %)`;
+  $('newBest').style.display = isNew && game.earned > 0 ? 'block' : 'none';
+  showSave();
+  $('endSaved').textContent = `${profile.name} : progression ${profile.remote ? 'gardée par le serveur du jeu' : 'gardée dans ce navigateur'}`;
+  profile.flush();
   loadBoard();
   showScreen('endScreen');
 }
@@ -2380,7 +3076,7 @@ const radio = {
   },
   // à chaque image : la station voulue joue seulement si la radio est allumée et qu'on conduit
   sync() {
-    const want = this.on && (game.state === 'play' || game.state === 'dying') ? this.ch : -1;
+    const want = this.owned() && this.on && (game.state === 'play' || game.state === 'dying') ? this.ch : -1;
     if (want === this.playing) return;
     if (this.playing >= 0) this.players[this.playing].pause();
     this.playing = want;
@@ -2394,6 +3090,7 @@ const radio = {
     const go = () => { if (isFinite(a.duration) && a.duration > 0) a.currentTime = Math.random() * a.duration; };
     if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });   // durée pas encore connue
   },
+  owned() { return !!(upgradeFx && upgradeFx.music); },   // Upgrade Radio acheté au Garage
   toggle() { this.on = !this.on; this.tune = this.on; lsSet('taxiNAitBaha.radio.on', this.on ? '1' : '0'); this.changed(); },
   next() {
     this.ch = (this.ch + 1) % RADIO.STATIONS.length; this.tune = true; lsSet('taxiNAitBaha.radio.ch', String(this.ch));
@@ -2406,6 +3103,7 @@ const radio = {
   },
   render() {
     const el = $('radio'), st = RADIO.STATIONS[this.ch], miss = this.players[this.ch]?.missing;
+    el.classList.toggle('locked', !this.owned());
     el.classList.toggle('off', !this.on);
     el.innerHTML = this.on
       ? `📻 ${esc(st.name)}<small>${miss ? `fichier manquant : ${esc(st.src)}` : 'R : éteindre · T : changer'}</small>`
@@ -2415,18 +3113,263 @@ const radio = {
 radio.render();
 addEventListener('keydown', e => {
   if (e.repeat || e.target instanceof HTMLInputElement || game.state !== 'play') return;
+  if (e.code !== 'KeyR' && e.code !== 'KeyT') return;
+  if (!radio.owned()) { floatText('📻 Pas de radio', "Achète l'amélioration Radio au garage", 'bad'); return; }
   if (e.code === 'KeyR') radio.toggle();
-  else if (e.code === 'KeyT') radio.next();
+  else radio.next();
 });
 
 function togglePause() {
   if (game.state === 'play') { game.state = 'paused'; showScreen('pauseScreen'); }
   else if (game.state === 'paused') { game.state = 'play'; showScreen(null); }
+  else if (PLACE[game.state]) leavePlace();
 }
+// la grande carte est une pause comme une autre (Échap ou M la ferment)
+function toggleMap() {
+  if (game.state === 'play') { togglePause(); showScreen('mapScreen'); bigMap.sel = game.navPick; bigMap.draw(); }
+  else if (game.state === 'paused' && $('mapScreen').classList.contains('show')) togglePause();
+}
+
+/* ============================================================
+   Lieux : 5 Garages (stations-service d'OSM, sinon des points de la route éloignés les uns des autres),
+   réparations + Upgrades payés en poche puis à la Bank ; 3 Banks (#19, #28), dépôt de l'argent en poche. On y entre en s'arrêtant dans la zone, taxi vide ; le jeu est en pause tant qu'on y est.
+   ============================================================ */
+const PLACE = {
+  garage: { color: '#3f88c5', icon: 'G', at: 'au garage', open() { renderGarage(); showScreen('garageScreen'); } },
+  bank: { color: '#ff8c00', icon: '$', at: 'à la banque', open() { $('depositRange').value = game.money; renderBank(); showScreen('bankScreen'); } },
+};
+const places = [];   // { kind, spot }
+const stop = { hold: 0, armed: false };   // armed : faux tant que le taxi n'est pas ressorti de la zone
+// icône d'un lieu sur la minimap et la grande carte : carré de sa couleur avec sa lettre
+// le Vehicle conduit (#35) sur les cartes : gros chevron cyan cerné de noir sur un halo, rot = angle canvas (0 : vers le haut) ;
+// cyan, aucune autre icône ne l'utilise (Tiers, Garage bleu, Bank orange, destination jaune)
+function drawTaxiIcon(g, x, y, rot) {
+  g.save(); g.translate(x, y);
+  g.beginPath(); g.arc(0, 0, 15, 0, Math.PI * 2); g.fillStyle = 'rgba(0,0,0,.45)'; g.fill();
+  g.rotate(rot);
+  g.beginPath(); g.moveTo(0, -13); g.lineTo(10, 10); g.lineTo(0, 5); g.lineTo(-10, 10); g.closePath();
+  g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.stroke();
+  g.strokeStyle = '#0b0d12'; g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = '#22e5ff'; g.fill();
+  g.restore();
+}
+function drawPlace(g, x, y, kind) {
+  g.fillStyle = PLACE[kind].color; g.strokeStyle = '#fff'; g.lineWidth = 1.5;
+  g.fillRect(x - 6, y - 6, 12, 12); g.strokeRect(x - 6, y - 6, 12, 12);
+  g.fillStyle = '#fff'; g.font = '800 10px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(PLACE[kind].icon, x, y + 1);
+}
+const PART_LABELS = { engine: 'Moteur', steering: 'Direction', brakes: 'Freins', body: 'Carrosserie' };
+function updatePlaces(dt) {
+  const p = places.find(p => Math.hypot(p.spot.zone.x - taxi.pos.x, p.spot.zone.z - taxi.pos.z) < CFG.ZONE_R);
+  // un client à bord gèlerait son chrono : on désarme (ex. dépose à la station), il faudra ressortir puis revenir
+  if (!p || game.aboard.length) { stop.armed = !p; stop.hold = 0; return; }
+  if (!stop.armed) return;
+  const stopped = Math.abs(taxi.speed) < CFG.STOP_SPEED, at = PLACE[p.kind].at;
+  stop.hold = stopped ? stop.hold + dt : 0;
+  ui.hint.style.visibility = 'visible';
+  ui.hintText.textContent = stopped ? `Entrée ${at}…` : `Arrête-toi pour entrer ${at}`;
+  ui.hintFill.style.width = `${Math.min(1, stop.hold / CFG.BOARD_TIME) * 100}%`;
+  if (stop.hold >= CFG.BOARD_TIME) {
+    game.state = p.kind; taxi.speed = 0; stop.hold = 0; stop.armed = false;
+    ui.hint.style.visibility = 'hidden';
+    PLACE[p.kind].open();
+  }
+}
+function leavePlace() {
+  game.state = 'play';
+  showScreen(null);
+  if (document.activeElement) document.activeElement.blur();   // sinon Espace (klaxon) recliquerait un bouton
+  showTip(null);
+}
+// Garage (#34) : bandeau de réparations, panneau Véhicules (aperçus 3D) et panneau Upgrades, avec une bulle d'aide
+const fr = x => String(Math.round(x * 100) / 100).replace('.', ',');
+const pctOf = k => `${k > 1 ? '+' : '−'}${Math.round(Math.abs(k - 1) * 100)} %`;
+// prix : en rouge ce qui manque (argent en poche + Bank, Stars)
+const priceTag = (cost, stars = 0) => `<span class="${game.money + save.bank < cost ? 'short' : ''}">${cost} Dhs</span>`
+  + (stars ? ` · <span class="${save.stars < stars ? 'short' : ''}">${stars} ⭐</span>` : '');
+// texte de la bulle de chaque Upgrade ; lv(fx, n) : effet du niveau n, fx = Rules.upgradeEffects avec ce niveau
+const UPGRADE_HELP = {
+  nav: { text: 'Montre le chemin vers les Clients et leurs destinations.',
+    lv: (fx, n) => Rules.navAids(n).arrow ? 'en plus, une flèche 3D au-dessus du taxi vers le prochain arrêt ou le Client choisi sur la carte' : 'la route tracée sur la minimap' },
+  seats: { text: 'Plusieurs Clients à bord (Carpool). Une dépose rapporte +50 % de Fare par autre Client encore à bord, et 1 ⭐ (3 si shiny) ; '
+      + 'ceux qui restent regagnent 20 % de leur temps. Des Groups apparaissent dès 2 places. Jamais plus que les places du Vehicle.',
+    lv: fx => `${fx.seats} Clients à bord à la fois` },
+  engine: { text: 'Vitesse maximale plus élevée.', lv: fx => `vitesse max ${pctOf(fx.speed)}` },
+  tires: { text: 'Braquage plus vif, et plus rapide sur les pistes et dans le sable.', lv: fx => `adhérence ${pctOf(fx.grip)}` },
+  body: { text: 'Chaque choc fait moins de Damage.', lv: fx => `Damage par choc ${pctOf(fx.damage)}` },
+  comfort: { text: 'Le Tip (jusqu\'à 50 % du Fare, selon le temps restant à la dépose) baisse moins vite quand tu traînes.',
+    lv: fx => `Tip qui baisse ${fr(fx.comfort)} fois moins vite` },
+  dispatch: { text: 'Allume la radio du taxi (R : allumer / éteindre, T : changer de station). Plus de Clients en attente sur la carte, et plus de Clients shiny (1 % sans Radio).',
+    lv: fx => `Clients ×${fr(fx.clients)}, shiny ${fr(Rules.tierOdds(fx.shiny).shiny * 100)} %` },
+  mechanic: { text: 'Réparations moins chères au Garage (1 Dhs par % de Damage sans remise).', lv: fx => `${fr(fx.repair)} Dhs par %` },
+  horn: { text: (h = Rules.horn(1), h0 = Rules.horn(0)) => `Le Klaxon (Espace) se recharge en ${h.cooldown} s au lieu de ${h0.cooldown} s, et porte plus loin : `
+      + `pendant ${String(h.aura).replace('.', ',')} s, toutes les voitures à moins de ${h.cars} m et tous les piétons à moins de ${h.peds} m, tout autour du taxi, `
+      + `s'écartent de ta trajectoire (sans Upgrade : ${h0.cars} m / ${h0.peds} m, devant seulement). L'ambulance l'a toujours.` },
+  traffic: { text: 'Les voitures apparaissent sur la minimap.' },
+  sand: { text: 'Le tracé GPS sur la minimap coupe par le sable quand c\'est plus rapide que la route.' },
+};
+function upgradeTip(id) {
+  const u = Rules.UPGRADES[id], help = UPGRADE_HELP[id], have = save.upgrades[id] || 0, lv = u.levels[have];
+  const text = typeof help.text === 'function' ? help.text() : help.text;
+  const levels = u.levels.length > 1 && u.levels.map((l, i) => `<li class="${i < have ? 'on' : ''}">${l.name} : ${help.lv(Rules.upgradeEffects({ [id]: i + 1 }), i + 1)}`
+    + ` <small>(${l.cost} Dhs${l.stars ? ` + ${l.stars} ⭐` : ''})</small></li>`).join('');
+  const need = [];
+  if (u.requires && !save.upgrades[u.requires]) need.push(`<span class="short">Nécessite ${Rules.UPGRADES[u.requires].levels[0].name}.</span>`);
+  if (lv && lv.stars) need.push(`<span class="${save.stars < lv.stars ? 'short' : 'req'}">Ce niveau coûte aussi ${lv.stars} ⭐ (tu en as ${save.stars}).</span>`);
+  if (lv && game.money + save.bank < lv.cost) need.push(`<span class="short">Il te manque ${lv.cost - game.money - save.bank} Dhs.</span>`);
+  return `<b>${u.name}</b><p>${text}</p>${levels ? `<ul>${levels}</ul>` : ''}${need.map(s => `<p>${s}</p>`).join('')}`;
+}
+function vehicleTip(id) {
+  const v = Rules.VEHICLES[id], need = [];
+  if (!save.vehicles.includes(id)) {
+    if (v.stars) need.push(`<span class="${save.stars < v.stars ? 'short' : 'req'}">Il faut avoir ${v.stars} ⭐ (gardées, pas dépensées ; tu en as ${save.stars}).</span>`);
+    if (game.money + save.bank < v.price) need.push(`<span class="short">Il te manque ${v.price - game.money - save.bank} Dhs.</span>`);
+  }
+  return `<b>${v.name}</b><p>${vehicleStats(v)}${v.twist ? `<br>${v.twist}` : ''}</p>${need.map(s => `<p>${s}</p>`).join('')}`
+    + `<p>Chaque Vehicle garde ses propres Damage.</p>`;
+}
+const vehicleStats = v => [v.speed !== 1 && `Vitesse ${pctOf(v.speed)}`, `${v.seats} place${v.seats > 1 ? 's' : ''}`, v.damage !== 1 && `Damage ×${fr(v.damage)}`].filter(Boolean).join(' · ');
+
+// aperçus des Vehicles : chaque modèle du jeu rendu une fois dans un petit canvas WebGL, gardé en dataURL (pas de fichier : file://)
+const previews = {};
+let previewRenderer = null;   // un seul contexte WebGL pour tous les aperçus manquants, libéré à la fin de renderGarage
+function vehiclePreview(id) {
+  const key = id === 'taxi' && taxiGLB ? 'taxiGLB' : id;   // le petit taxi en 3D si le GLB est chargé, sinon en boîtes
+  if (previews[key]) return previews[key];
+  const r = previewRenderer ||= new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  r.setSize(300, 150, false);
+  const sc = new THREE.Scene();
+  sc.add(new THREE.HemisphereLight(0xffffff, 0xb59a74, 1.3));
+  const sunP = new THREE.DirectionalLight(0xfff1d6, 2.2); sunP.position.set(4, 8, 6); sc.add(sunP);
+  const cam = new THREE.PerspectiveCamera(30, 2, 0.1, 200);
+  const model = key === 'taxiGLB' ? taxiGLB.clone() : buildVehicle(id);
+  model.scale.set(1, 1, 1);   // le GLB conduit est cabossé par dentBody
+  model.rotation.y = -0.5;   // vue de trois quarts avant, surtout de profil
+  sc.add(model);
+  const box = new THREE.Box3().setFromObject(model), c = box.getCenter(new THREE.Vector3()), dir = new THREE.Vector3(1, 0.6, 1.2).normalize();
+  const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z));
+  let d = box.getSize(new THREE.Vector3()).length() * 2;
+  for (let i = 0; i < 4; i++) {   // recule ou avance la caméra jusqu'à ce que la boîte du modèle remplisse ~95 % de l'image
+    cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c); cam.updateMatrixWorld();
+    d *= Math.max(...corners.map(p => { const n = p.clone().project(cam); return Math.max(Math.abs(n.x), Math.abs(n.y)); })) / 0.95;
+  }
+  cam.position.copy(c).addScaledVector(dir, d); cam.lookAt(c);
+  r.render(sc, cam);
+  previews[key] = r.domElement.toDataURL();
+  if (key !== 'taxiGLB') disposeModel(model);   // le clone du GLB partage la géométrie du taxi conduit : on la garde
+  return previews[key];
+}
+
+function renderGarage() {
+  const focusKey = document.activeElement?.closest?.('[data-tip]')?.dataset.tip;   // la liste est refaite : on garde la place du clavier
+  $('garageMoney').textContent = `${game.money} Dhs`;
+  $('garageBank').textContent = `${save.bank} Dhs`;
+  $('garageStars').textContent = `${save.stars} ⭐`;
+  $('repairList').innerHTML = Object.entries(PART_LABELS).map(([p, name]) => {
+    const pct = Math.ceil(game.damage[p]), cost = Math.min(Math.ceil(game.damage[p] * upgradeFx.repair), game.money + save.bank);
+    return `<div class="row"><span>${name} <b class="${Rules.damageColor(game.damage[p])}">${pct} %</b></span>`
+      + `<button data-repair="${p}" ${cost ? '' : 'disabled'}>${pct ? `Réparer · ${cost} Dhs` : 'Neuf'}</button></div>`;
+  }).join('');
+  renderShop($('garageShop'));
+  // Vehicles (#23) : aperçu, stats, et Conduire / Acheter
+  $('vehicleList').innerHTML = Object.entries(Rules.VEHICLES).map(([id, v]) => {
+    const own = save.vehicles.includes(id), driven = id === save.vehicle;
+    return `<div class="veh${own ? ' own' : ''}${driven ? ' drive' : ''}" tabindex="0" data-tip="v:${id}">`
+      + `<img src="${vehiclePreview(id)}" alt="">${own ? `<span class="tag">${driven ? 'Au volant' : 'À toi'}</span>`
+        : v.stars ? `<span class="tag ${save.stars < v.stars ? 'short' : 'need'}">${v.stars} ⭐ requises</span>` : ''}`
+      + `<span class="nm">${v.name}</span><span class="st">${vehicleStats(v)}</span>`
+      + (driven ? '<span class="badge">Au volant</span>'
+        : own ? `<button class="alt" data-vehicle="${id}">Conduire</button>`
+        : `<button data-vehicle="${id}" ${Rules.buyVehicle(save, id, game.money) ? '' : 'disabled'}>Acheter · ${priceTag(v.price)}</button>`)
+      + '</div>';
+  }).join('');
+  if (previewRenderer) { previewRenderer.dispose(); previewRenderer.forceContextLoss(); previewRenderer = null; }
+  const el = focusKey && document.querySelector(`[data-tip="${focusKey}"]`);
+  if (el) (el.querySelector('button:not(:disabled)') || el).focus();
+  else if (tipFor) showTip(document.querySelector(`[data-tip="${tipFor.dataset.tip}"]`));
+}
+// liste des Upgrades du Garage : payés avec l'argent en poche puis la Bank, Stars en plus pour les niveaux du haut ; gardés pour les Runs suivants
+function renderShop(el) {
+  el.innerHTML = Object.entries(Rules.UPGRADES).map(([id, u]) => {
+    const have = save.upgrades[id] || 0, lv = u.levels[have];
+    const pips = u.levels.map((_, i) => `<i class="${i < have ? 'on' : ''}"></i>`).join('');
+    const req = u.requires && !save.upgrades[u.requires] ? `<small class="short">${Rules.UPGRADES[u.requires].levels[0].name} requis</small>` : '';
+    return `<div class="up${lv ? '' : ' max'}" tabindex="0" data-tip="u:${id}"><span class="nm">${u.name}<span class="pips">${pips}</span>${req}</span>` + (lv
+      ? `<button data-buy="${id}" ${Rules.buyUpgrade(save, id, game.money) ? '' : 'disabled'}>${lv.name} · ${priceTag(lv.cost, lv.stars)}</button>`
+      : '<span class="badge">Max</span>') + '</div>';
+  }).join('');
+}
+// bulle d'aide : au survol ou au focus clavier, placée à côté de l'élément et gardée dans l'écran
+let tipFor = null;
+function showTip(el) {
+  const tip = $('tip');
+  tipFor = el;
+  if (!el) { tip.classList.remove('show'); return; }
+  const [kind, id] = el.dataset.tip.split(':');
+  tip.innerHTML = kind === 'u' ? upgradeTip(id) : vehicleTip(id);
+  tip.classList.add('show');
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, m = 8;
+  const x = r.right + m + w <= innerWidth - m ? r.right + m : r.left - m - w >= m ? r.left - m - w : r.left;
+  const y = x === r.left ? (r.bottom + m + h <= innerHeight - m ? r.bottom + m : r.top - m - h) : r.top;
+  tip.style.left = `${Math.max(m, Math.min(x, innerWidth - w - m))}px`;
+  tip.style.top = `${Math.max(m, Math.min(y, innerHeight - h - m))}px`;
+}
+for (const ev of ['mouseover', 'focusin']) $('garageScreen').addEventListener(ev, e => {
+  const el = e.target.closest('[data-tip]');
+  if (el !== tipFor && (el || ev === 'mouseover')) showTip(el);
+});
+$('garageScreen').addEventListener('mouseleave', () => showTip(null));
+$('garageScreen').addEventListener('focusout', e => { if (!e.relatedTarget) showTip(null); });
+$('garageLeave').onclick = leavePlace;
+// Bank (#19) : dépôt d'une partie ou de tout l'argent en poche
+function renderBank() {
+  const r = $('depositRange');
+  r.max = game.money;
+  $('depositAmt').textContent = `${r.value} Dhs`;
+  $('bankCash').textContent = `${game.money} Dhs`;
+  $('bankBalance').textContent = `${save.bank} Dhs`;
+  $('depositBtn').disabled = !+r.value;
+}
+$('depositRange').oninput = renderBank;
+$('depositBtn').onclick = () => {
+  ({ save, cash: game.money } = Rules.deposit(save, game.money, +$('depositRange').value));
+  storeSave(save); showSave(); renderBank();
+};
+$('bankLeave').onclick = leavePlace;
+addEventListener('click', e => {
+  const b = e.target.closest('.shop button');
+  if (!b || game.state !== 'garage') return;
+  if (b.dataset.buy) {
+    const r = Rules.buyUpgrade(save, b.dataset.buy, game.money);
+    if (r) { ({ save, cash: game.money } = r); upgradeFx = Rules.vehicleEffects(save.upgrades, save.vehicle); storeSave(save); showSave(); }
+  } else if (b.dataset.repair) {
+    ({ damage: game.damage, save, cash: game.money } = Rules.repair(game.damage, b.dataset.repair, save, game.money, upgradeFx.repair));
+    saveDamage(game.damage); showSave(); renderDamage();
+  } else if (b.dataset.vehicle) {
+    // Vehicle (#23) : acheter (il devient celui qu'on conduit) ou conduire un Vehicle à soi, avec ses propres Damage
+    const id = b.dataset.vehicle;
+    const driven = Rules.driveVehicle(save, id);
+    const r = driven ? { save: driven, cash: game.money } : Rules.buyVehicle(save, id, game.money);
+    if (r) { ({ save, cash: game.money } = r); applyVehicle(); game.damage = save.damage[save.vehicle]; storeSave(save); showSave(); renderDamage(); }
+  }
+  renderGarage();
+});
 
 $('playBtn').onclick = startGame;
 $('replayBtn').onclick = startGame;
 $('resumeBtn').onclick = togglePause;
+$('mapClose').onclick = togglePause;
+$('minimap').onclick = toggleMap;
+// grande carte : choisir le Client dont le trajet est tracé (#30) par son numéro sur la carte, sa ligne ou les touches 1–9
+$('bigMap').onclick = e => {
+  const h = bigMap.hits.find(([x, y]) => Math.hypot(x - e.offsetX, y - e.offsetY) < 14);
+  if (h) bigMap.pick(h[2]);
+};
+$('mapList').onclick = e => { const li = e.target.closest('li'); if (li) bigMap.pick([...li.parentNode.children].indexOf(li)); };
+addEventListener('keydown', e => {
+  if (/^(Digit|Numpad)[1-9]$/.test(e.code) && $('mapScreen').classList.contains('show')) bigMap.pick(+e.code.slice(-1) - 1);
+});
 addEventListener('keydown', e => {
   if (e.repeat || (e.code !== 'Enter' && e.code !== 'Space')) return;
   if (e.target === nameInput && e.code !== 'Enter') return;
@@ -2686,9 +3629,9 @@ const peds = {
     const cfg = model.cfg;
     return {
       idx, model, name: cfg.names[k % cfg.names.length], holder, mixer, action, bones, rnd,
-      speed: cfg.elderly ? 0.8 + rnd() * 0.2 : 1.1 + rnd() * 0.3,
+      speed: (cfg.elderly ? 0.8 + rnd() * 0.2 : 1.1 + rnd() * 0.3) * GS,   // clip joué à speed / CLIP_SPEED : il suit
       e: 0, u: 0, dir: 1, i: 0, bx: 0, bz: 0, yo: 0, dirx: 0, dirz: 1, x: 0, z: 0, heading: 0,
-      state: 'walk', pauseIn: 0, idleT: 0, w: 1, look: 0, role: null, hail: 0, hurry: false, tx: 0, tz: 0, fx: 0, fz: 0,
+      state: 'walk', pauseIn: 0, idleT: 0, w: 1, look: 0, role: null, hail: 0, hurry: false, honked: 0, tx: 0, tz: 0, fx: 0, fz: 0,
       ox: 0, oz: 0, tox: 0, toz: 0, dodge: 0, stumble: 0, hitCD: 0, acc: 0,
     };
   },
@@ -2718,17 +3661,20 @@ const peds = {
     p.heading = Math.atan2(p.dirx, p.dirz);
     p.x = p.bx; p.z = p.bz;
   },
+  aimFrustum() { _frustum.setFromProjectionMatrix(_m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); },
   onScreen(x, z) {
     _v.set(x, city.heightAt(x, z) + 1, z);
     return _frustum.containsPoint(_v);
   },
 
-  // début de partie : les piétons à >= 15 m les uns des autres, à moins de 200 m du taxi
+  // début de partie : les piétons à >= 15 m les uns des autres, à 60–200 m du taxi et hors champ (caméra déjà placée)
   spawn(x0, z0) {
     if (!this.list.length) return;
+    camera.updateMatrixWorld();
+    this.aimFrustum();
     const placed = [];
     for (const p of this.list) {
-      const near = (x, z) => Math.hypot(x - x0, z - z0) < PED.SPAWN_R;
+      const near = (x, z) => { const d = Math.hypot(x - x0, z - z0); return d < PED.SPAWN_R && Rules.spawnAllowed(d, this.onScreen(x, z)); };
       const pt = this.randomPoint(p.rnd, (x, z) => near(x, z) && placed.every(([qx, qz]) => Math.hypot(qx - x, qz - z) >= PED.SPAWN_GAP))
         || this.randomPoint(p.rnd, near) || this.randomPoint(p.rnd, () => true);
       this.place(p, pt.e, pt.u);
@@ -2811,7 +3757,7 @@ const peds = {
   assignClient(spot, toA) {
     const free = this.list.filter(p => !p.role);
     if (!free.length) return null;
-    const c = spot.client, R = clamp(1.6 * (toA || 100) / 11, 12, 60);  // ~ distance marchée pendant le trajet du taxi
+    const c = spot.client, R = clamp(1.6 * GS * (toA || 100) / (11 * GS), 12, 60);  // ~ distance marchée pendant le trajet du taxi
     let best = null, bd = R;
     for (const p of free) {
       const d = Math.hypot(p.x - c.x, p.z - c.z);
@@ -2849,14 +3795,6 @@ const peds = {
     return best;
   },
   board(p) { p.role = 'boarding'; p.boardT = 1.2; },
-  // le client renonce : il rejoint le trottoir le plus proche et redevient un passant
-  dismiss(p) {
-    if (p.role !== 'toPickup' && p.role !== 'waiting') return;
-    p.hurry = false;
-    const g = this.nearestOnGraph(p.x, p.z);
-    if (g && Math.hypot(g.x - p.x, g.z - p.z) > 0.3 && this.lineClear(p.x, p.z, g.x, g.z)) { p.role = 'joining'; p.join = g; p.tx = g.x; p.tz = g.z; }
-    else this.rejoin(p, g);
-  },
   // dépose : réapparaît à la porte, fait 10 m vers la destination (ou le long de la rue), puis redevient piéton
   release(p, place) {
     const D = this.door({ x: 0, z: 0 }), fx = Math.sin(taxi.heading), fz = Math.cos(taxi.heading);
@@ -2905,22 +3843,30 @@ const peds = {
     } else if (p.role === 'boarding') {
       const D = this.door(_door);
       p.w += (1 - p.w) * Math.min(1, dt / 0.2);
-      if ((p.boardT -= dt) <= 0 || this.stepTo(p, D.x, D.z, 2.5 * dt, dt) < 0.3) { p.role = 'inTaxi'; p.holder.visible = false; }
+      if ((p.boardT -= dt) <= 0 || this.stepTo(p, D.x, D.z, 2.5 * GS * dt, dt) < 0.3) { p.role = 'inTaxi'; p.holder.visible = false; }
     } else if (p.role === 'inTaxi') { p.x = taxi.pos.x; p.z = taxi.pos.z; }
     p.hail += clamp(hail - p.hail, -dt / 0.4, dt / 0.4);
     p.yo = city.sidewalkAt(p.x, p.z) ? 0.15 : 0;
   },
 
-  // au bout d'une arête : une autre au hasard (jamais celle d'où l'on vient, sauf impasse), traversée 1 fois sur 5
+  // au bout d'une arête : une autre au hasard (jamais celle d'où l'on vient, sauf impasse), traversée 1 fois sur 5,
+  // et seulement si le taxi peut encore s'arrêter avant (sinon le piéton reste sur le trottoir ou fait demi-tour)
   pickNext(p, node, from) {
     const G = this.graph, opts = G.nodes[node].edges;
+    const ok = id => id !== from && (!G.edges[id].crossing || (!(p.honked > 0) && this.crossingSafe(G.edges[id])));
     let nc = 0, nx = 0;
-    for (const id of opts) if (id !== from) { if (G.edges[id].crossing) nx++; else nc++; }
+    for (const id of opts) if (ok(id)) { if (G.edges[id].crossing) nx++; else nc++; }
     if (!nc && !nx) return from;
     const cross = nx > 0 && (nc === 0 || p.rnd() < PED.CROSS_P);
     let k = Math.floor(p.rnd() * (cross ? nx : nc));
-    for (const id of opts) if (id !== from && G.edges[id].crossing === cross && k-- === 0) return id;
+    for (const id of opts) if (ok(id) && G.edges[id].crossing === cross && k-- === 0) return id;
     return from;
+  },
+  // distance de l'avant du taxi au segment de la traversée, comparée à sa distance d'arrêt + 1,5 s
+  crossingSafe(e) {
+    const ax = e.x[0], az = e.z[0], lx = e.x[1] - ax, lz = e.z[1] - az, tx = taxi.pos.x, tz = taxi.pos.z;
+    const t = clamp(((tx - ax) * lx + (tz - az) * lz) / (lx * lx + lz * lz || 1), 0, 1);
+    return Rules.mayStartCrossing(Math.hypot(ax + lx * t - tx, az + lz * t - tz) - taxi.halfL, taxi.speed, CFG.BRAKE);
   },
   advance(p, dist) {
     const G = this.graph;
@@ -2953,7 +3899,7 @@ const peds = {
     const B = p.bones;
     for (const k in B) B[k].bone.quaternion.copy(B[k].base);   // retire le calque procédural de l'image précédente
     p.action.setEffectiveWeight(p.w);                          // poids 0 = pose de repos (fondu 0,3 s)
-    p.action.timeScale = p.speed / PED.CLIP_SPEED * (p.dodge > 0 ? 0.4 : 1);
+    p.action.timeScale = p.speed / PED.CLIP_SPEED * (p.dodge > 0 ? 0.4 : 1) * (p.honked > 0 ? 2.5 : 1);
     p.mixer.update(dt);
     for (const k in B) B[k].base.copy(B[k].bone.quaternion);
     // à l'arrêt : respiration, transfert de poids, tête tournée vers le taxi (< 25 m)
@@ -2977,7 +3923,7 @@ const peds = {
   update(dt) {
     if (!this.list.length) return;
     this.frame++;
-    _frustum.setFromProjectionMatrix(_m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    this.aimFrustum();
     this.teleBudget = 3;                       // réapparitions par image (chacune teste jusqu'à 12 candidats)
     if (this.frame % 20 === 0) this.declump();
     const fx = Math.sin(taxi.heading), fz = Math.cos(taxi.heading), rx = fz, rz = -fx, ts = taxi.speed;
@@ -2993,7 +3939,9 @@ const peds = {
       if (p.state === 'walk') { if ((p.pauseIn -= dt) <= 0) { p.state = 'idle'; p.idleT = 3 + p.rnd() * 3; } }
       else if ((p.idleT -= dt) <= 0) { p.state = 'walk'; p.pauseIn = 20 + p.rnd() * 40; }
 
-      // pas d'esquive : le piéton ne s'écarte pas du taxi, c'est au chauffeur de l'éviter (sinon amende)
+      if (game.hornAura > 0 && Rules.hornAround(dx, dz, game.horn.peds)) this.auraDodge(p, fx, fz, ts);
+      // pas d'esquive (comme taxi-rush) : le piéton ne fuit pas le taxi qui arrive, c'est au chauffeur de l'éviter.
+      // Seuls le Klaxon fou (ci-dessus) et un contact (plus bas) le font s'écarter
       let lf, lr;
       if (p.dodge > 0) { p.dodge -= dt; if (p.dodge <= 0) p.tox = p.toz = 0; }
       const k = 1 - Math.exp(-dt / (p.dodge > 0 ? 0.1 : 0.5));
@@ -3001,28 +3949,38 @@ const peds = {
 
       // marche le long du trottoir
       p.w += ((p.state === 'walk' ? 1 : 0) - p.w) * Math.min(1, dt / 0.3);
-      this.advance(p, p.speed * p.w * (p.dodge > 0 ? 0.4 : 1) * dt);
+      if (p.honked > 0) { p.honked -= dt; p.state = 'walk'; }
+      this.advance(p, p.speed * p.w * (p.dodge > 0 ? 0.4 : 1) * (p.honked > 0 ? 2.5 : 1) * dt);
       if (p.w > 0.05) {
         const want = Math.atan2(p.dirx, p.dirz), dh = wrapAng(want - p.heading);
         p.heading += clamp(dh, -PED.TURN * dt, PED.TURN * dt);
       }
       p.x = p.bx + p.ox; p.z = p.bz + p.oz;
 
-      // contact : si le taxi roule vers le piéton, le piéton ne bouge pas : le taxi est arrêté net (renvoyé à sa
-      // position précédente) et le chauffeur paie -5 Dhs (une fois par 1,5 s s'il insiste). Taxi arrêté : c'est le
-      // piéton qui lui est rentré dedans, il le contourne d'un pas, sans amende. Reculer pour se dégager reste possible.
+      // contact : le taxi est arrêté net (renvoyé à sa position précédente), le piéton recule d'un pas ;
+      // en marche avant > 15 km/h c'est la fin de la partie, sinon -5 $ (Rules.pedHit)
       dx = p.x - taxi.pos.x; dz = p.z - taxi.pos.z; lf = dx * fx + dz * fz; lr = dx * rx + dz * rz;
       p.hitCD -= dt;
-      if (Math.abs(lf) < taxi.halfL + PED.R && Math.abs(lr) < taxi.halfW + PED.R) {
-        if (Math.abs(ts) < 0.3) {
-          const s = lr >= 0 ? 1 : -1, push = taxi.halfW + PED.R + 0.3 - Math.abs(lr);
-          p.tox = p.ox + rx * s * push; p.toz = p.oz + rz * s * push; p.dodge = 1;
-        } else if (ts > 0 ? lf > 0 : lf < 0) {
+      const touch = Math.abs(lf) < taxi.halfL + PED.R && Math.abs(lr) < taxi.halfW + PED.R;
+      nearMissCheck(p, dx, dz, PED.R, PED.R, touch);
+      if (touch) {
+        const s = lr >= 0 ? 1 : -1, push = taxi.halfW + PED.R + 0.3 - Math.abs(lr);
+        p.tox = p.ox + rx * s * push; p.toz = p.oz + rz * s * push; p.dodge = 1;
+        const hit = Rules.pedHit(ts);
+        if (hit && upgradeFx.spit) {   // chameau (#23) : il s'arrête et crache au lieu de renverser ; le piéton s'enfuit
+          taxi.pos.x = taxi.px; taxi.pos.z = taxi.pz; taxi.speed = 0;
+          if (p.hitCD <= 0 && game.state === 'play') {
+            p.hitCD = 1.5; if (!p.role) this.honked(p);
+            floatText('🐪 Ptiou !', `${esc(p.name)} : « Beurk ! »`, '');
+          }
+        } else if (hit) {
           taxi.pos.x = taxi.px; taxi.pos.z = taxi.pz; taxi.speed = 0;
           taxi.root.position.x = taxi.pos.x; taxi.root.position.z = taxi.pos.z;
-          if (p.hitCD <= 0 && game.state === 'play') {
+          if (hit === 'gameOver' && game.state === 'play') { p.stumble = 0.5; game.victim = p.name; gameOver('ped'); }
+          else if (p.hitCD <= 0 && game.state === 'play') {
             p.hitCD = 1.5; p.stumble = 0.5;
-            earn(-PED.PENALTY);
+            const fine = Math.min(game.money, PED.PENALTY);
+            game.money -= fine; game.earned = Math.max(0, game.earned - fine);
             game.shake = Math.max(game.shake, 0.25);
             floatText(`−${PED.PENALTY} Dhs`, `${esc(p.name)} : « Hé ! Attention ! »`, 'bad');
           }
@@ -3031,6 +3989,36 @@ const peds = {
 
       this.render(p, dt, d);
     }
+  },
+
+  // aura du Klaxon fou (#33), à chaque image : sur la chaussée ou sur la trajectoire prévue du taxi, il court (sans
+  // s'engager sur une traversée) vers le bord le plus proche sans recouper la trajectoire (Rules.crossingEscape) et,
+  // s'il est sur la trajectoire, fait un pas de côté pour en sortir ; depuis le trottoir, jamais vers la chaussée
+  auraDodge(p, fx, fz, ts) {
+    const e = this.graph.edges[p.e], P = (x, z) => Rules.pathDist(x - taxi.pos.x, z - taxi.pos.z, fx, fz, ts);
+    const road = (x, z) => { const nr = city.nearestRoad(x, z, 5); return !!nr && nr.edgeDist < 0; };   // sur la chaussée
+    const here = P(p.x, p.z), need = taxi.halfW + PED.R + 0.6, onRoad = e.crossing || road(p.x, p.z);
+    if (!onRoad && here.d >= need) return;
+    p.honked = Math.max(p.honked, 0.5);
+    if (e.crossing) {
+      const n = e.x.length - 1;
+      p.dir = Rules.crossingEscape(p.u, e.len, here.lat, P(e.x[0], e.z[0]).lat, P(e.x[n], e.z[n]).lat);
+    }
+    if (here.d >= need) return;
+    const spot = s => {   // point latéral à need + 0,3 m de la trajectoire, du côté s ((fz, -fx) pour +1)
+      const m = s * (need + 0.3) - here.lat, x = p.x + fz * m, z = p.z - fx * m;
+      return { x, z, gap: city.nearCollider(x, z, 0.4) || (!onRoad && road(x, z)) ? -Infinity : P(x, z).d };
+    };
+    const a = spot(-1), b = spot(1), s = Rules.dodgeSide(a.gap, b.gap, p.dodge > 0 ? p.auraSide : 0), to = s > 0 ? b : a;
+    if (to.gap === -Infinity) return;
+    p.auraSide = s; p.tox = to.x - p.bx; p.toz = to.z - p.bz; p.dodge = Math.max(p.dodge, 0.5);
+  },
+
+  // klaxonné : presse le pas 4 s sans traverser ; s'il n'a pas fait la moitié d'une traversée, il rebrousse chemin
+  honked(p) {
+    const e = this.graph.edges[p.e];
+    if (e.crossing && (p.dir > 0 ? p.u : e.len - p.u) < e.len / 2) p.dir = -p.dir;
+    p.honked = 4;
   },
 
   render(p, dt, d) {
@@ -3053,14 +4041,13 @@ const TRAFFIC = {
   COUNT: 32,
   SPAWN_R: 220, START_MIN: 35, GAP: 18,          // au départ : à 35–220 m du taxi, à 18 m les unes des autres
   KEEP_R: 260, TELE_MIN: 100, TELE_MAX: 230, HIDE_R: 280,   // plus serré autour du taxi : rues plus animées
-  V_MAIN: 12, V_STREET: 8, V_TURN: 4.5,          // m/s
-  ACC: 3, DEC: 7, BLOCKED_UTURN: 5,              // bloquée 5 s (taxi garé en face…) -> demi-tour
-  PENALTY: 10,                                   // Dhs perdus quand le taxi percute une voiture
+  V_MAIN: 12 * GS, V_STREET: 8 * GS, V_TURN: 4.5 * GS,   // m/s
+  ACC: 3 * GS * GS, DEC: 7 * GS * GS, BLOCKED_UTURN: 5,              // bloquée 5 s (taxi garé en face…) -> demi-tour
   ZONE_CLEAR: 40,                                // taxi à moins de 40 m d'une zone active : les voitures la laissent libre
   ZONE_SPAWN: 35,                                // aucune voiture ne (ré)apparaît à moins de 35 m d'une zone active
 };
-// zones où le taxi doit s'arrêter : prises en charge proposées, ou dépose de la course en cours
-const activeZones = () => game.ride ? [game.ride.b.zone] : game.requests.map(r => r.a.zone);
+// zones où le taxi doit s'arrêter : Clients en attente, ou destinations des Clients à bord
+const activeZones = () => [...game.waiting.map(r => r.a.zone), ...game.aboard.map(r => r.b.zone)];
 const awayFromZones = (zones, x, z) => zones.every(q => Math.hypot(q.x - x, q.z - z) > TRAFFIC.ZONE_SPAWN);
 const CAR_COLORS = [0xf2f2f0, 0xb8bcc2, 0x5a5f66, 0x1f3a68, 0x9c1c1c, 0xd8c9a3, 0x1d1f22, 0x2f5d3a, 0xc9a227, 0x7a2e1f];
 const carDrivable = rd => rd._cls !== R_TRACK && rd.type !== 'service' && rd.type !== 'pedestrian';
@@ -3143,13 +4130,12 @@ const traffic = {
       mesh.rotation.order = 'YXZ'; mesh.visible = false;
       scene.add(mesh);
       this.cars.push({ i, mesh, halfW, halfL, rnd, route: [], roads: [], cum: [], s: 0, x: 0, z: 0, heading: 0, v: 0, pitch: 0,
-        blocked: 0, stun: 0, hitCD: 0 });
+        blocked: 0, stun: 0, hitCD: 0, yieldT: 0, side: 0, horn: Rules.horn(0), aim: 1, halt: false });
     }
     console.info(`[trafic] ${this.cars.length} voitures, ${(this.total / 1000).toFixed(1)} km de rues ouvertes`);
   },
 
   // ---- itinéraire : liste de nœuds du graphe routier, prolongée au hasard (tout droit plus probable)
-  laneOff: rd => rd.w / 4,                                  // milieu de la voie de droite
   pushNode(c, n, rd) {
     const G = city.graph, k = c.route.length;
     c.cum.push(k ? c.cum[k - 1] + Math.hypot(G.x[n] - G.x[c.route[k - 1]], G.z[n] - G.z[c.route[k - 1]]) : 0);
@@ -3179,7 +4165,7 @@ const traffic = {
     const G = city.graph;
     let i = 0; while (i < c.cum.length - 2 && c.cum[i + 1] < s) i++;
     const a = c.route[i], b = c.route[i + 1], l = c.cum[i + 1] - c.cum[i] || 1, t = clamp((s - c.cum[i]) / l, 0, 1);
-    const dx = (G.x[b] - G.x[a]) / l, dz = (G.z[b] - G.z[a]) / l, o = this.laneOff(c.roads[i]);
+    const dx = (G.x[b] - G.x[a]) / l, dz = (G.z[b] - G.z[a]) / l, o = Rules.laneOffset(c.roads[i].w, c.side, c.halfW, taxi.halfW);
     out.x = G.x[a] + dx * l * t - dz * o; out.z = G.z[a] + dz * l * t + dx * o;
     out.i = i;
     return out;
@@ -3220,6 +4206,20 @@ const traffic = {
     c.x = x; c.z = z; c.heading = h;       // garde position et cap : la voiture pivote vers l'autre voie
   },
 
+  // aura du Klaxon fou (#33) : se range du côté (bord de la rue, à moitié sur le trottoir) le plus loin de la trajectoire
+  // prévue du taxi, et s'arrête net si elle ne peut pas en sortir à temps (Rules.carMustStop). Rangée 1,5 s après l'aura
+  auraYield(c, tfx, tfz) {
+    const gap = (x, z) => Rules.pathDist(x - taxi.pos.x, z - taxi.pos.z, tfx, tfz, taxi.speed);
+    const need = taxi.halfW + Rules.extents(c.halfW, c.halfL, c.heading - taxi.heading)[0] + 0.5;
+    const s0 = c.side, at = s => { c.side = s; const p = this.laneAt(c, c.s, _lane); c.side = s0; return gap(p.x, p.z).d; };
+    const gN = at(-1), gP = at(1), fou = c.yieldT > 0 && c.horn.fou;
+    c.aim = Rules.dodgeSide(gN, gP, fou ? c.aim : 0);
+    const reach = c.halfL + c.v, here = gap(c.x, c.z);   // l'avant de la voiture dans 1 s : voitures qui coupent la trajectoire
+    const now = Math.min(here.d, gap(c.x + Math.sin(c.heading) * reach, c.z + Math.cos(c.heading) * reach).d);
+    c.halt = Rules.carMustStop(now, c.aim > 0 ? gP : gN, need, here.t);
+    c.yieldT = Math.max(c.yieldT, 1.5); c.horn = game.horn;
+  },
+
   update(dt) {
     if (!this.cars.length) return;
     const G = city.graph, tfx = Math.sin(taxi.heading), tfz = Math.cos(taxi.heading);
@@ -3239,63 +4239,76 @@ const traffic = {
         const a = c.route[j - 1], b = c.route[j], n = c.route[j + 1];
         const ux = G.x[b] - G.x[a], uz = G.z[b] - G.z[a], vx = G.x[n] - G.x[b], vz = G.z[n] - G.z[b];
         const ang = Math.acos(clamp((ux * vx + uz * vz) / ((Math.hypot(ux, uz) * Math.hypot(vx, vz)) || 1), -1, 1));
-        if (ang > 0.5) vt = Math.min(vt, Math.sqrt((TRAFFIC.V_TURN + (1 - ang / Math.PI) * 3) ** 2 + 2 * TRAFFIC.DEC * Math.max(0, c.cum[j] - c.s - 3)));
+        if (ang > 0.5) vt = Math.min(vt, Math.sqrt((TRAFFIC.V_TURN + (1 - ang / Math.PI) * 3 * GS) ** 2 + 2 * TRAFFIC.DEC * Math.max(0, c.cum[j] - c.s - 3)));
       }
       let obst = false;
-      const look = 4 + c.v * 2;
-      const check = (ox, oz, ow, ol) => {
+      const look = 4 + c.v * 2 / GS;   // mêmes mètres : le freinage (DEC × GS²) n'a pas allongé
+      const check = (ox, oz, hw, hl, oh) => {   // oh : cap de l'obstacle (son encombrement dépend de son angle)
+        const [ow, ol] = Rules.extents(hw, hl, oh - c.heading);
         const dx = ox - c.x, dz = oz - c.z, ahead = dx * fx + dz * fz, lat = dx * rx + dz * rz;
         if (ahead > 0 && ahead < look + c.halfL + ol && Math.abs(lat) < c.halfW + ow + 0.4) {
           const gap = ahead - c.halfL - ol;
-          vt = Math.min(vt, Math.max(0, (gap - 1.5) * 1.2)); obst = true;
+          vt = Math.min(vt, Math.max(0, (gap - 1.5) * 1.2 * GS)); obst = true;
         }
       };
-      check(taxi.pos.x, taxi.pos.z, taxi.halfW, taxi.halfL);
+      check(taxi.pos.x, taxi.pos.z, taxi.halfW, taxi.halfL, taxi.heading);
       // zone de prise en charge / dépose où le taxi arrive : les voitures venant d'en face (plus loin du taxi que la
       // zone) s'arrêtent avant et font demi-tour au bout de BLOCKED_UTURN ; une voiture déjà dedans, ou entre le taxi et
       // la zone (elle roule devant lui), continue et dégage : s'arrêter avant la zone la mettrait sur sa route
       for (const q of guarded)
         if (Math.hypot(q.x - c.x, q.z - c.z) >= CFG.ZONE_R + c.halfL && dTaxi > Math.hypot(q.x - taxi.pos.x, q.z - taxi.pos.z))
           check(q.x, q.z, CFG.ZONE_R - 1, CFG.ZONE_R);
-      for (const o of this.cars) if (o !== c && o.mesh.visible) check(o.x, o.z, o.halfW, o.halfL);
-      for (const p of peds.list) if (p.holder.visible) check(p.x, p.z, PED.R, PED.R);
+      for (const o of this.cars) if (o !== c && o.mesh.visible) check(o.x, o.z, o.halfW, o.halfL, o.heading);
+      for (const p of peds.list) if (p.holder.visible) check(p.x, p.z, PED.R, PED.R, 0);
+      // klaxonnée (#29) : s'arrête rangée à moitié sur le trottoir (Rules.laneOffset), même bloquée ou sonnée, jusqu'à ce
+      // que le taxi l'ait dépassée (6 s au plus) ; Klaxon fou (#33) : pendant l'aura, côté et arrêt réévalués à chaque image
+      if (game.hornAura > 0 && Rules.hornAround(c.x - taxi.pos.x, c.z - taxi.pos.z, game.horn.cars)) this.auraYield(c, tfx, tfz);
+      let target = 0;
+      if (c.yieldT > 0) {
+        const along = (c.x - taxi.pos.x) * tfx + (c.z - taxi.pos.z) * tfz;
+        c.yieldT = !c.horn.fou && along < -(c.halfL + taxi.halfL) ? 0 : c.yieldT - dt;
+        target = c.horn.fou ? c.aim : 1;
+        // roule au pas pour se ranger (pas en crabe), puis s'arrête ; Klaxon fou trop près : s'arrête net en se rangeant
+        vt = Math.min(vt, c.horn.fou && c.halt ? 0 : Math.abs(target - c.side) > 0.1 ? 3 * GS : 0);
+      }
+      c.side = Rules.yieldSide(c.side, target, dt, c.horn.rate);
       if (c.stun > 0) { c.stun -= dt; vt = 0; }
-      c.v += clamp(vt - c.v, -(vt < 1 ? 12 : TRAFFIC.DEC) * dt, TRAFFIC.ACC * dt);
+      c.v += clamp(vt - c.v, -(vt < 1 ? 12 * GS * GS : TRAFFIC.DEC) * dt, TRAFFIC.ACC * dt);
       // bloquée longtemps (taxi arrêté en face, rue bouchée) : demi-tour
-      c.blocked = obst && c.v < 0.5 ? c.blocked + dt : 0;
+      c.blocked = obst && c.v < 0.5 && c.yieldT <= 0 ? c.blocked + dt : 0;   // rangée : attend que le taxi passe
       if (c.blocked > TRAFFIC.BLOCKED_UTURN) { this.uturn(c); continue; }
 
       // avance sur l'itinéraire ; la voiture suit le point de voie (virages lissés)
       c.s += c.v * dt;
       while (c.cum.length > 3 && c.s > c.cum[1]) { const d0 = c.cum[1]; c.route.shift(); c.roads.shift(); c.cum.shift(); for (let k = 0; k < c.cum.length; k++) c.cum[k] -= d0; c.s -= d0; }
       this.extend(c);
-      const p = this.laneAt(c, c.s, _lane), q = this.laneAt(c, c.s + 3 + c.v * 0.3, _lane2);
-      if (c.stun <= 0) {               // voiture heurtée : elle reste immobile le temps de se remettre
+      const p = this.laneAt(c, c.s, _lane), q = this.laneAt(c, c.s + 3 + c.v * 0.3 / GS, _lane2);
+      if (c.stun <= 0 || c.yieldT > 0) {   // voiture heurtée : immobile le temps de se remettre, sauf pour se ranger
         const k = 1 - Math.exp(-8 * dt);
         c.x += (p.x - c.x) * k; c.z += (p.z - c.z) * k;
-        if (c.v > 0.2) c.heading += clamp(wrapAng(Math.atan2(q.x - c.x, q.z - c.z) - c.heading), -2.5 * dt, 2.5 * dt);
+        if (c.v > 0.2) c.heading += clamp(wrapAng(Math.atan2(q.x - c.x, q.z - c.z) - c.heading), -2.5 * GS * dt, 2.5 * GS * dt);
       }
 
       // accrochage : le taxi est poussé hors de la voiture (jamais bloqué : marche arrière ou braquage le dégagent) ;
-      // rebond et -10 Dhs seulement s'il roulait VERS la voiture
+      // rebond s'il roulait VERS la voiture ; Damage selon la vitesse de rapprochement le long de la normale
+      // de contact (le taxi peut aussi être percuté), une fois par choc (hitCD)
       c.hitCD -= dt;
       const depth = rectsPush(taxi.pos.x, taxi.pos.z, taxi.heading, taxi.halfW, taxi.halfL, c.x, c.z, c.heading, c.halfW, c.halfL, _push);
       if (depth > 0) {
         taxi.pos.x += _push.x * (depth + 0.02); taxi.pos.z += _push.z * (depth + 0.02);
         taxi.root.position.x = taxi.pos.x; taxi.root.position.z = taxi.pos.z;
         const tv = taxi.speed, toward = tv * (tfx * (c.x - taxi.pos.x) + tfz * (c.z - taxi.pos.z)) > 0;
+        const closing = -((tv * tfx - c.v * Math.sin(c.heading)) * _push.x + (tv * tfz - c.v * Math.cos(c.heading)) * _push.z);
         if (toward) {
-          taxi.speed = -Math.sign(tv) * Math.min(2, Math.abs(tv) * 0.25);   // petit rebond
+          taxi.speed = -Math.sign(tv) * Math.min(2 * GS, Math.abs(tv) * 0.25);   // petit rebond
           c.v = 0; c.stun = Math.max(c.stun, 1.5);
-          if (Math.abs(tv) > 2 && c.hitCD <= 0 && game.state === 'play') {
-            c.hitCD = 2;
-            earn(-TRAFFIC.PENALTY);
-            game.shake = Math.max(game.shake, 0.45);
-            flash('#ff3030', 0.25);
-            floatText(`−${TRAFFIC.PENALTY} Dhs`, 'Accrochage ! Le conducteur n\'est pas content.', 'bad');
-          }
+        }
+        if (closing > 2 * GS && c.hitCD <= 0) {
+          c.hitCD = 2; c.v = 0; c.stun = Math.max(c.stun, 1.5);
+          damageTaxi(Rules.impactSide(-_push.x, -_push.z, taxi.heading, taxi.halfW, taxi.halfL), closing * 3.6);
         }
       }
+      nearMissCheck(c, c.x - taxi.pos.x, c.z - taxi.pos.z, ...Rules.extents(c.halfW, c.halfL, c.heading - taxi.heading), depth > 0);
 
       // rendu : hauteur de roulage (pont compris) et tangage
       const far = dTaxi > TRAFFIC.HIDE_R;
@@ -3320,14 +4333,21 @@ const _lane = { x: 0, z: 0, i: 0 }, _lane2 = { x: 0, z: 0, i: 0 };
 const camTarget = new THREE.Vector3(), camLook = new THREE.Vector3();
 function desiredCam(out) {
   const fx = Math.sin(taxi.heading), fz = Math.cos(taxi.heading), y0 = taxi.root.position.y;
-  out.set(taxi.pos.x - fx * taxi.camBack, y0 + taxi.camUp, taxi.pos.z - fz * taxi.camBack);
+  out.set(taxi.pos.x - fx * taxi.camBack, y0 + taxi.camUp - Rules.speedCam(taxi.speed).drop, taxi.pos.z - fz * taxi.camBack);
   out.y = Math.max(out.y, city.heightAt(out.x, out.z) + 2);
   camLook.set(taxi.pos.x + fx * 5, y0 + 1.2, taxi.pos.z + fz * 5);
 }
-function snapCamera() { desiredCam(camTarget); camera.position.copy(camTarget); camera.lookAt(camLook); }
+function snapCamera() { desiredCam(camTarget); camera.position.copy(camTarget); camera.lookAt(camLook); camera.fov = 65; camera.updateProjectionMatrix(); }
 
+const streaks = $('streaks');
 function updateCamera(dt) {
   desiredCam(camTarget);
+  // caméra de vitesse (#24) : champ élargi et traits sur les bords avec la vitesse (Rules.speedCam), sans à-coups
+  const sc = Rules.speedCam(taxi.speed);
+  camera.fov += (sc.fov - camera.fov) * (1 - Math.exp(-3 * dt));
+  camera.updateProjectionMatrix();
+  streaks.style.opacity = sc.streaks * 0.5;
+  if (sc.streaks) streaks.style.transform = `rotate(${Math.random() * 5}deg)`;
   camera.position.lerp(camTarget, 1 - Math.exp(-5 * dt));
   camera.lookAt(camLook);
   // piste / hors route : léger tremblement vertical proportionnel à la vitesse
@@ -3348,10 +4368,16 @@ function loop(now) {
   last = now;
   radio.sync();
   const t = now / 1000;
+  tickRainbow(t);
 
   if (game.state === 'play') {
     updateTaxi(dt);
+    updateSmoke(dt);
     if (game.state === 'play') updateRide(dt);
+    if (game.state === 'play') updatePlaces(dt);
+    game.hornCD = Math.max(0, game.hornCD - dt);
+    game.hornAura = Math.max(0, game.hornAura - dt);
+    tickHornWave(dt);
     if (game.state === 'play') peds.update(dt);
     if (game.state === 'play') traffic.update(dt);
     updateHUD();
@@ -3398,8 +4424,12 @@ function loop(now) {
     }
   }
 
-  for (const c of capsules) if (c.visible) { c.position.y = city.heightAt(c.position.x, c.position.z) + Math.abs(Math.sin(t * 5)) * 0.35; c.rotation.y = t * 1.5; }
-  for (const mk of [...pickupMarkers, destMarker]) if (mk.visible) mk.userData.beam.material.opacity = 0.16 + Math.sin(t * 4) * 0.07;
+  for (const mk of pickupMarkers) if (mk.visible) mk.userData.beam.material.opacity = 0.16 + Math.sin(t * 4) * 0.07;
+  if (game.state !== 'play') for (const mk of pickupMarkers) mk.userData.patience.visible = false;   // updatePatience les remontre
+  for (const mk of destMarkers) if (mk.visible) {   // la flèche rebondit sur un sol invisible et tourne sur elle-même
+    mk.userData.arrow.position.y = 4.6 + Math.abs(Math.sin(t * 3)) * 1.2;   // pointe à 2,3 m au plus bas : au-dessus du taxi
+    mk.userData.arrow.rotation.y = t * 1.5;
+  }
 
   sun.position.set(taxi.pos.x + 50, taxi.root.position.y + 120, taxi.pos.z + 35);
   sun.target.position.copy(taxi.root.position);
@@ -3429,6 +4459,14 @@ try {
   city = buildCityFromData(data, scene);
   if (!city.spawnPoints.length) throw new Error('aucun point de prise en charge dans city.json');
   minimap.init(data);
+  // 7 Garages : les stations-service d'OSM, complétées par les points de prise en charge les plus éloignés des autres lieux ;
+  // puis 5 Banks (#28) : les banques d'OSM, complétées de même (loin des Garages et des autres Banks)
+  const spotOf = new Map(city.spawnPoints.map(s => [s.zone, s])), zones = city.spawnPoints.map(s => s.zone);
+  const osm = kind => [...new Set(city.destinations.filter(d => d.kind === kind).map(d => d.spot.zone))];
+  const garages = Rules.spreadOut(zones, osm('fuel').slice(0, 7), 7);
+  const all = Rules.spreadOut(zones, [...garages, ...osm('bank').filter(z => !garages.includes(z)).slice(0, 5)], 12);
+  all.forEach((z, i) => places.push({ kind: i < 7 ? 'garage' : 'bank', spot: spotOf.get(z) }));
+  for (const p of places) placeMarker(makeMarker(PLACE[p.kind].color), p.spot.zone.x, p.spot.zone.z);
   traffic.init();
   if (npcOk) peds.init(data);
   else {   // sans les GLB (souvent : page ouverte en file://), on le dit au lieu de jouer sans piétons en silence
@@ -3450,7 +4488,7 @@ try {
     has('Copernicus') && 'Terrain: Copernicus DEM'].filter(Boolean).join(' · ');
   taxi.pos.set(city.spawnPoints[0].zone.x, 0, city.spawnPoints[0].zone.z);
   // précompile les shaders (sinon la première seconde de jeu saccade) — marqueurs et flèche inclus
-  const warm = [...capsules, ...pickupMarkers, destMarker, arrow, ...peds.list.map(p => p.holder), ...traffic.cars.map(c => c.mesh)];
+  const warm = [...pickupMarkers, ...destMarkers, arrow, ...peds.list.map(p => p.holder), ...traffic.cars.map(c => c.mesh)];
   for (const o of warm) o.visible = true;
   renderer.compile(scene, camera);
   for (const o of warm) o.visible = false;
