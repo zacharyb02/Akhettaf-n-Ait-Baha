@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sert le jeu (et garde le portefeuille de chaque joueur), sur ce PC ou pour les PC du même réseau local.
+"""Sert le jeu (et garde la sauvegarde de chaque chauffeur), sur ce PC ou pour les PC du même réseau local.
 
     python tools/serve_lan.py --local    # ce PC seulement : http://localhost:8000/
     python tools/serve_lan.py            # + les PC du même réseau local (port 8000)
@@ -9,10 +9,12 @@
   que les clients du même sous-réseau, plus ce PC : si l'adresse du PC est publique (réseau d'entreprise ou d'école),
   un simple `python -m http.server` serait joignable depuis Internet.
 - Ne sert que le jeu : refuse les fichiers et dossiers cachés (.git, .saves…) et le dossier tools/.
-- Portefeuilles : chaque joueur (son nom) cumule l'argent gagné partie après partie, dans .saves/players.json.
-    GET  /api/players/<nom>   -> {"name", "money", "rides", "best", "games"}
-    POST /api/players/<nom>   {"money": +/-, "rides": +, "games": +, "best": n}  (ajouts, pas des totaux)
-    GET  /api/leaderboard     -> les 10 plus riches
+- Profils : chaque chauffeur (son nom) a sa sauvegarde (Banque, Stars, Upgrades, Vehicles, Damage, record),
+  dans .saves/players.json. Le jeu la relit et la vérifie (Rules.readSave) : le serveur la garde telle quelle.
+    GET  /api/players/<nom>   -> {"name", "save"}   (save : null pour un nouveau chauffeur)
+    POST /api/players/<nom>   {"save": {...}}       (la sauvegarde entière, qui remplace la précédente)
+    GET  /api/leaderboard     -> les 10 Banques les plus riches
+  Un ancien portefeuille (avant la Banque) devient la Banque de départ du chauffeur.
 """
 import ipaddress
 import json
@@ -32,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BLOCKED_TOP = {"tools"}
 SAVES = ROOT / ".saves" / "players.json"
 NAME_RE = re.compile(r"^[\w' -]{1,20}$")
-MAX_DELTA = 5000      # Dhs par envoi, au plus (une course rapporte 6 à 30 Dhs)
+MAX_BODY = 64 * 1024  # octets : une sauvegarde fait ~1 Ko
 
 
 def local_network():
@@ -56,7 +58,7 @@ def local_network():
 
 
 class Bank:
-    """Portefeuilles des joueurs, dans un fichier JSON (écriture atomique, un verrou pour tous les fils)."""
+    """Sauvegardes des chauffeurs, dans un fichier JSON (écriture atomique, un verrou pour tous les fils)."""
 
     def __init__(self, path: Path):
         self.path, self.lock = path, threading.Lock()
@@ -70,31 +72,37 @@ class Bank:
         name = " ".join(unicodedata.normalize("NFC", name).split())
         return name if NAME_RE.match(name) else None
 
-    def get(self, name):
-        p = self.players.get(name.casefold())
-        return dict(p) if p else {"name": name, "money": 0, "rides": 0, "best": 0, "games": 0}
+    @staticmethod
+    def _bank(p):
+        s = p.get("save")
+        v = s.get("bank", 0) if isinstance(s, dict) else 0
+        return v if isinstance(v, (int, float)) else 0
 
-    def add(self, name, d):
-        num = lambda k, lo, hi: int(max(lo, min(hi, int(d.get(k, 0) or 0))))
+    def get(self, name):
         with self.lock:
-            p = self.get(name)
-            p["name"] = name
-            p["money"] += num("money", -MAX_DELTA, MAX_DELTA)  # peut passer sous zéro : les amendes se paient
-            p["rides"] += num("rides", 0, 100)
-            p["games"] += num("games", 0, 10)
-            p["best"] = max(p["best"], num("best", 0, 100000))
-            p["updated"] = int(time.time())
+            p = self.players.get(name.casefold())
+        if not p:
+            return {"name": name, "save": None}
+        save = p.get("save")
+        if save is None and (p.get("money", 0) > 0 or p.get("best", 0) > 0):   # ancien portefeuille -> Banque de départ
+            save = {"bank": max(0, int(p.get("money", 0))), "best": max(0, int(p.get("best", 0)))}
+        return {"name": p.get("name", name), "save": save}
+
+    def put(self, name, save):
+        with self.lock:
+            p = self.players.get(name.casefold(), {})
+            p.update(name=name, save=save, updated=int(time.time()))
             self.players[name.casefold()] = p
             self.path.parent.mkdir(exist_ok=True)
             tmp = self.path.with_suffix(".tmp")
             tmp.write_text(json.dumps(self.players, ensure_ascii=False, indent=1), encoding="utf-8")
             tmp.replace(self.path)
-            return dict(p)
+        return {"name": name, "ok": True}
 
     def top(self, n=10):
         with self.lock:
-            ps = sorted(self.players.values(), key=lambda p: -p["money"])[:n]
-        return [{k: p[k] for k in ("name", "money", "rides", "best")} for p in ps]
+            ps = sorted(self.players.values(), key=lambda p: -self._bank(p))[:n]
+        return [{"name": p["name"], "bank": int(self._bank(p))} for p in ps if self._bank(p) > 0]
 
 
 class GameHandler(SimpleHTTPRequestHandler):
@@ -141,13 +149,15 @@ class GameHandler(SimpleHTTPRequestHandler):
         if method == "GET":
             return self._json(self.bank.get(name))
         try:
-            n = min(int(self.headers.get("Content-Length") or 0), 4096)
+            n = int(self.headers.get("Content-Length") or 0)
+            if n > MAX_BODY:
+                return self._json({"error": "sauvegarde trop grande"}, 413)
             d = json.loads(self.rfile.read(n) or b"{}")
-            if not isinstance(d, dict):
+            if not isinstance(d, dict) or not isinstance(d.get("save"), dict):
                 raise ValueError
         except (ValueError, TypeError):
-            return self._json({"error": "JSON attendu"}, 400)
-        return self._json(self.bank.add(name, d))
+            return self._json({"error": "JSON attendu : {\"save\": {...}}"}, 400)
+        return self._json(self.bank.put(name, d["save"]))
 
     def _range(self):
         """Requête « Range » sur un fichier (la radio démarre à un moment au hasard : le navigateur ne lit que la fin
@@ -227,7 +237,7 @@ def main():
     print(f"Taxi n'Ait Baha — sur ce PC : http://localhost:{port}/")
     if not local_only:
         print(f"Sur les PC du réseau local : http://{ip}:{port}/  (accès limité au sous-réseau {net})")
-    print(f"Portefeuilles des joueurs : {SAVES.relative_to(ROOT)} ; Ctrl+C pour arrêter.", flush=True)
+    print(f"Profils des chauffeurs : {SAVES.relative_to(ROOT)} ; Ctrl+C pour arrêter.", flush=True)
     try:
         servers[0].serve_forever()
     except KeyboardInterrupt:
